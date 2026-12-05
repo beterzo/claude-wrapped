@@ -202,6 +202,8 @@ const LOGO_DARK = "__LOGO_DARK__", LOGO_LIGHT = "__LOGO_LIGHT__";
 const SITE = 'beterzo.tech/claude-wrapped';
 // Language: Dutch by default, English with --lang en (or ?lang=en on the URL).
 const LANG = (params.get('lang') || D.lang || 'nl') === 'en' ? 'en' : 'nl';
+document.documentElement.lang = LANG;
+if (LANG === 'nl') for (const [id, label] of [['navPrev', 'Vorige'], ['navNext', 'Volgende'], ['btnPause', 'Pauze'], ['btnSound', 'Geluid']]) document.getElementById(id)?.setAttribute('aria-label', label);
 const NL = LANG === 'nl';
 const t = (en, nl) => (NL ? nl : en);
 document.documentElement.lang = LANG;
@@ -737,7 +739,7 @@ if (D.value?.topPct != null) {
 add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
   <div class="content">
     <div class="kicker a" style="--d:.1s;text-align:center">${t(`Your ${YEAR} Claude Wrapped`, `Jouw Claude Wrapped ${YEAR}`)}</div>
-    <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="Your Claude Wrapped summary card">
+    <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="${t('Your Claude Wrapped summary card', 'Je Claude Wrapped-deelkaart')}">
     <div class="swatches" id="swatches"></div>
     <div class="actions"><button id="saveBtn">${t('Save image', 'Bewaar')}</button><button class="ghost" id="shareBtn">${t('Share', 'Deel')}</button><button class="ghost" id="replayBtn">${t('Replay', 'Opnieuw')}</button></div>
     ${D.coverage?.partial ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">${t(`Your ${CH ? 'Claude Code ' : ''}history starts ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}.`, `Je ${CH ? 'Claude Code-' : ''}geschiedenis begint op ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}.`)}</div>` : ''}
