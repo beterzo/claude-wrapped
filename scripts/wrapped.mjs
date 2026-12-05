@@ -2,7 +2,11 @@
 // Claude Wrapped: reads your local Claude Code history and builds a
 // Wrapped-style story page. Everything stays on this computer.
 //
-//   node wrapped.mjs [--year 2026] [--name Alex] [--chat <claude.ai export .zip or folder>] [--out <dir>] [--no-open]
+//   node wrapped.mjs [--year 2026] [--name Alex] [--lang nl|en] [--chat <claude.ai export .zip or folder>]
+//                    [--hide-projects] [--hide-prompt] [--rename "old=new"]... [--out <dir>] [--no-open]
+//
+// Based on claude-wrapped by Nate Herk (MIT). Beterzo edition: Dutch by default,
+// options to hide or rename project names, fonts built in (no network), and a video step (video.mjs).
 //
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,6 +24,14 @@ const argv = process.argv.slice(2);
 const arg = (name, def) => { const i = argv.indexOf('--' + name); return i === -1 ? def : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
 const YEAR = Number(arg('year', new Date().getFullYear()));
 const OPEN = !argv.includes('--no-open');
+const LANG = String(arg('lang', 'nl')).toLowerCase() === 'en' ? 'en' : 'nl';
+const t = (en, nl) => (LANG === 'nl' ? nl : en);
+const LOCALE = LANG === 'nl' ? 'nl-NL' : 'en-US';
+const HIDE_PROJECTS = argv.includes('--hide-projects');
+const HIDE_PROMPT = argv.includes('--hide-prompt');
+// --rename "old=new" may be given more than once.
+const RENAMES = new Map();
+argv.forEach((a, i) => { if (a === '--rename' && argv[i + 1]) { const j = argv[i + 1].indexOf('='); if (j > 0) RENAMES.set(argv[i + 1].slice(0, j).trim().toLowerCase(), argv[i + 1].slice(j + 1).trim()); } });
 const CHAT = (v => (v && v !== true ? String(v) : null))(arg('chat', null));
 const OUT_DIR = path.resolve(String(arg('out', path.join(os.homedir(), 'claude-wrapped'))));
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -28,7 +40,8 @@ const log = (...a) => process.stderr.write(a.join(' ') + '\n');
 // ---------- find transcripts ----------
 const projectsDir = path.join(CLAUDE_DIR, 'projects');
 if (!fs.existsSync(projectsDir) && !CHAT) {
-  log(`No Claude Code history found at ${projectsDir}. Run some Claude Code sessions first, or pass --chat <your claude.ai export zip>.`);
+  log(t(`No Claude Code history found at ${projectsDir}. Run some Claude Code sessions first, or pass --chat <your claude.ai export zip>.`,
+    `Geen Claude Code-geschiedenis gevonden in ${projectsDir}. Werk eerst een paar sessies met Claude Code, of geef --chat <je export-zip van claude.ai> mee.`));
   process.exit(2);
 }
 function walk(dir, out) {
@@ -50,10 +63,13 @@ for (const d of (fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir, { with
 }
 const totalFiles = groups.reduce((a, g) => a + g.files.length, 0);
 const totalBytes = groups.reduce((a, g) => a + g.size, 0);
-if (totalFiles) log(`Claude Wrapped ${YEAR}: reading ${totalFiles} session files (${(totalBytes / 1e9).toFixed(2)} GB) from ${projectsDir}`);
+if (totalFiles) log(t(`Claude Wrapped ${YEAR}: reading ${totalFiles} session files (${(totalBytes / 1e9).toFixed(2)} GB) from ${projectsDir}`,
+  `Claude Wrapped ${YEAR}: ${totalFiles} sessiebestanden lezen (${(totalBytes / 1e9).toFixed(2)} GB) uit ${projectsDir}`));
 const noHistory = () => {
-  log(`\nNo Claude Code sessions from ${YEAR} were found on this computer, so there's nothing to wrap yet.`);
-  log(`Use Claude Code for a few days and run this again. Older years: add --year ${YEAR - 1}. Claude app user? Export your data from claude.ai (Settings > Privacy > Export data) and add --chat <the zip>.`);
+  log(t(`\nNo Claude Code sessions from ${YEAR} were found on this computer, so there's nothing to wrap yet.`,
+    `\nEr zijn op deze computer geen Claude Code-sessies uit ${YEAR} gevonden, dus er valt nog niets in te pakken.`));
+  log(t(`Use Claude Code for a few days and run this again. Older years: add --year ${YEAR - 1}. Claude app user? Export your data from claude.ai (Settings > Privacy > Export data) and add --chat <the zip>.`,
+    `Werk een paar dagen met Claude Code en probeer het opnieuw. Eerder jaar: voeg --year ${YEAR - 1} toe. Gebruik je vooral de Claude-app? Exporteer je gegevens op claude.ai (Instellingen > Privacy > Gegevens exporteren) en voeg --chat <de zip> toe.`));
   process.exit(2);
 };
 if (!totalFiles && !CHAT) noHistory();
@@ -78,7 +94,7 @@ const parts = await Promise.all(buckets.filter(b => b.files.length).map(b => new
   });
   w.on('error', reject);
 })));
-if (totalFiles) log(`  scanned in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+if (totalFiles) log(t(`  scanned in ${((Date.now() - t0) / 1000).toFixed(1)}s`, `  gelezen in ${((Date.now() - t0) / 1000).toFixed(1)} s`));
 
 // ---------- merge ----------
 function mergeAgg(acc, p) {
@@ -147,10 +163,12 @@ if (CHAT) {
     if (!r.chat.conversations) {
       // The file was read but nothing in it was usable: say why instead of building an empty chat slide.
       const sn = r.seen, yrs = Object.keys(sn.years).sort().reverse();
-      if (!sn.conversations) log(`\nThe chat export has no conversations in it.`);
-      else if (!sn.inYear && yrs.length) log(`\nThe chat export has ${sn.conversations.toLocaleString()} chats, but none from ${YEAR}. It has chats from ${yrs.join(', ')}. Try --year ${yrs[0]}.`);
+      if (!sn.conversations) log(t(`\nThe chat export has no conversations in it.`, `\nIn de chat-export zitten geen gesprekken.`));
+      else if (!sn.inYear && yrs.length) log(t(`\nThe chat export has ${sn.conversations.toLocaleString()} chats, but none from ${YEAR}. It has chats from ${yrs.join(', ')}. Try --year ${yrs[0]}.`,
+        `\nIn de chat-export zitten ${sn.conversations.toLocaleString(LOCALE)} chats, maar geen uit ${YEAR}. Wel uit ${yrs.join(', ')}. Probeer --year ${yrs[0]}.`));
       else {
-        log(`\nThe chat export has ${sn.conversations.toLocaleString()} chats and ${sn.messages.toLocaleString()} messages, but none could be read as your prompts. The export format may have changed.`);
+        log(t(`\nThe chat export has ${sn.conversations.toLocaleString()} chats and ${sn.messages.toLocaleString()} messages, but none could be read as your prompts. The export format may have changed.`,
+          `\nIn de chat-export zitten ${sn.conversations.toLocaleString(LOCALE)} chats en ${sn.messages.toLocaleString(LOCALE)} berichten, maar geen ervan is als jouw prompt te lezen. Mogelijk is het exportformaat veranderd.`));
         log(`  chat fields: ${(sn.convKeys || []).join(', ') || 'none'}`);
         log(`  message fields: ${(sn.msgKeys || []).join(', ') || 'none'}`);
       }
@@ -159,11 +177,12 @@ if (CHAT) {
     mergeAgg(A, r.agg);
     for (let i = 0; i < wall.length; i++) wall[i] |= r.minuteMap[i];
     chat = r.chat;
-    log(`  chat export: ${chat.conversations.toLocaleString()} chats from ${YEAR} read in ${((Date.now() - t1) / 1000).toFixed(1)}s`);
+    log(t(`  chat export: ${chat.conversations.toLocaleString()} chats from ${YEAR} read in ${((Date.now() - t1) / 1000).toFixed(1)}s`,
+      `  chat-export: ${chat.conversations.toLocaleString(LOCALE)} chats uit ${YEAR} gelezen in ${((Date.now() - t1) / 1000).toFixed(1)} s`));
   } catch (e) {
-    log(`\nCouldn't read the chat export: ${e.message}`);
+    log(t(`\nCouldn't read the chat export: ${e.message}`, `\nDe chat-export is niet te lezen: ${e.message}`));
     if (!totalFiles) process.exit(2);
-    log('Continuing with your Claude Code history only.');
+    log(t('Continuing with your Claude Code history only.', 'Verder met alleen je Claude Code-geschiedenis.'));
   }
 }
 if (!A.prompts) noHistory();
@@ -331,10 +350,12 @@ const firstDay = activeDayKeys[0] || null;
 const yearStart = `${YEAR}-01-01`;
 const codeFirstDay = codeDayKeys[0] || null;
 const coverageGap = codeFirstDay ? Math.round((new Date(codeFirstDay) - new Date(yearStart)) / 864e5) : 0;
+const transcriptFirstDay = [...transcriptDays].sort()[0] || null;
+const hoursFrom = transcriptFirstDay && firstDay && Math.round((new Date(transcriptFirstDay) - new Date(firstDay)) / 864e5) > 20 ? transcriptFirstDay : null;
 
 const data = {
-  version: 1, year: YEAR, name, generatedAt: new Date().toISOString(),
-  coverage: { firstDay, lastDay: activeDayKeys.at(-1) || null, codeFirstDay, partial: coverageGap > 20, fromHistoryDays: extraDays, files: totalFiles, chat: !!chat },
+  version: 1, year: YEAR, name, lang: LANG, generatedAt: new Date().toISOString(),
+  coverage: { firstDay, lastDay: activeDayKeys.at(-1) || null, codeFirstDay, partial: coverageGap > 20, hoursFrom, fromHistoryDays: extraDays, files: totalFiles, chat: !!chat },
   totals: {
     sessions: sessionsMain.length + (A.extraSessions || 0), prompts: A.prompts || 0, replies: A.assistantTurns || 0,
     activeHours: Math.round(wallMinutes / 60), minutes: Math.round(wallMinutes), claudeHours: Math.round(activeMinutes / 60), activeDays: activeDayKeys.length, longestStreak: longest, streakEnd: longestEnd,
@@ -363,7 +384,7 @@ const data = {
   },
   firstPrompt: A.firstPrompt ? { date: dayKey(new Date(A.firstPrompt.ts)), text: A.firstPrompt.text, project: A.firstPrompt.project } : null,
   entrypoints: A.entrypoints || {},
-  personality: { key: persona.key, name: persona.name, tagline: persona.tagline, desc: persona.desc, colors: persona.colors, runnerUp: runnerUp.name,
+  personality: { key: persona.key, name: persona.name, tagline: persona.tagline, desc: persona.desc, colors: persona.colors, runnerUp: runnerUp.name, runnerUpKey: runnerUp.key,
     code, legend: code.split('').map(c => ({ letter: c, word: codeLegend[c][0], line: codeLegend[c][1] })),
     traits: [
       { label: 'Builder', value: traits.build }, { label: 'Night owl', value: traits.night },
@@ -371,24 +392,64 @@ const data = {
     ] },
 };
 
+// ---------- privacy: hide or rename what should not be shared ----------
+// Applied to the data itself, so neither the JSON nor the page ever holds the original names.
+{
+  const CHAT_LABELS = new Set(['Claude app chats', 'the Claude app']); // labels, not folder names
+  const alias = new Map(); const used = new Set();
+  const shown = n => {
+    if (n == null || CHAT_LABELS.has(n)) return n;
+    const key = String(n).toLowerCase();
+    if (RENAMES.has(key)) { used.add(key); return RENAMES.get(key); }
+    if (!HIDE_PROJECTS) return n;
+    if (!alias.has(key)) alias.set(key, `Project ${alias.size + 1}`);
+    return alias.get(key);
+  };
+  for (const p of data.projects) p.name = shown(p.name);
+  if (data.longestSession) data.longestSession.project = shown(data.longestSession.project);
+  if (data.firstPrompt) data.firstPrompt.project = shown(data.firstPrompt.project);
+  if (HIDE_PROJECTS && data.chat?.longest) data.chat.longest.name = null;
+  if (HIDE_PROMPT) data.firstPrompt = null;
+  data.privacy = { hideProjects: HIDE_PROJECTS, hidePrompt: HIDE_PROMPT, renamed: used.size };
+  for (const k of RENAMES.keys()) if (!used.has(k)) log(t(`Note: --rename "${k}" matched no project on the page.`, `Let op: --rename "${k}" komt met geen enkel project op de pagina overeen.`));
+}
+
 // ---------- render ----------
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const jsonPath = path.join(OUT_DIR, `claude-wrapped-${YEAR}.json`);
 fs.writeFileSync(jsonPath, JSON.stringify(data, null, 2));
 const tpl = fs.readFileSync(path.join(SKILL, 'assets', 'template.html'), 'utf8');
 const b64 = f => fs.readFileSync(path.join(SKILL, 'assets', f)).toString('base64');
+// Fonts are built into the page, so it never touches the network and renders the same everywhere.
+const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
+const LATIN_EXT = 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF';
+const face = (family, extra, file, range) => `@font-face{font-family:"${family}";font-style:normal;${extra}font-display:block;src:url(data:font/woff2;base64,${b64('fonts/' + file)}) format("woff2");unicode-range:${range}}`;
+const fontCss = [
+  face('Bricolage Grotesque', 'font-weight:400 800;font-stretch:75% 100%;', 'bricolage-grotesque-latin.woff2', LATIN),
+  face('Bricolage Grotesque', 'font-weight:400 800;font-stretch:75% 100%;', 'bricolage-grotesque-latin-ext.woff2', LATIN_EXT),
+  face('JetBrains Mono', 'font-weight:400 700;', 'jetbrains-mono-latin.woff2', LATIN),
+  face('JetBrains Mono', 'font-weight:400 700;', 'jetbrains-mono-latin-ext.woff2', LATIN_EXT),
+].join('\n');
+// Function replacements, so a "$" in the data or the fonts is never read as a replace pattern.
 const html = tpl
-  .replace('/*__WRAPPED_DATA__*/null', JSON.stringify(data).replace(/</g, '\\u003c'))
-  .replaceAll('__AIS_LOGO_DARK__', 'data:image/png;base64,' + b64('ais-logo-on-dark.png'))
-  .replaceAll('__AIS_LOGO_LIGHT__', 'data:image/png;base64,' + b64('ais-logo-on-light.png'));
+  .replace('/*__FONTS__*/', () => fontCss)
+  .replace('/*__WRAPPED_DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'))
+  .replaceAll('__LOGO_ICON__', () => 'data:image/png;base64,' + b64('beterzo-icon.png'))
+  .replaceAll('__LOGO_DARK__', () => 'data:image/png;base64,' + b64('beterzo-logo-on-dark.png'))
+  .replaceAll('__LOGO_LIGHT__', () => 'data:image/png;base64,' + b64('beterzo-logo-on-light.png'));
 const htmlPath = path.join(OUT_DIR, `claude-wrapped-${YEAR}.html`);
 fs.writeFileSync(htmlPath, html);
 
-const t = data.totals;
+const tt = data.totals;
 log('');
-log(`Done. ${t.prompts.toLocaleString()} prompts, ${t.activeHours.toLocaleString()} hours, ${t.activeDays} active days, top model ${models[0]?.name || 'n/a'}, personality ${persona.name}.`);
-if (chat) log(`Claude app: ${chat.conversations.toLocaleString()} chats, ${chat.messages.toLocaleString()} messages, ${chat.artifacts} artifacts.`);
-if (data.coverage.partial) log(`Note: your Claude Code history starts ${codeFirstDay}. Claude Code deletes transcripts after 30 days unless cleanupPeriodDays is raised.`);
+log(t(`Done. ${tt.prompts.toLocaleString()} prompts, ${tt.activeHours.toLocaleString()} hours, ${tt.activeDays} active days, top model ${models[0]?.name || 'n/a'}, personality ${persona.name}.`,
+  `Klaar. ${tt.prompts.toLocaleString(LOCALE)} prompts, ${tt.activeHours.toLocaleString(LOCALE)} uur, ${tt.activeDays} actieve dagen, topmodel ${models[0]?.name || 'onbekend'}, type ${persona.name}.`));
+if (chat) log(t(`Claude app: ${chat.conversations.toLocaleString()} chats, ${chat.messages.toLocaleString()} messages, ${chat.artifacts} artifacts.`,
+  `Claude-app: ${chat.conversations.toLocaleString(LOCALE)} chats, ${chat.messages.toLocaleString(LOCALE)} berichten, ${chat.artifacts} artifacts.`));
+if (data.coverage.partial) log(t(`Note: your Claude Code history starts ${codeFirstDay}. Claude Code deletes transcripts after 30 days unless cleanupPeriodDays is raised.`,
+  `Let op: je Claude Code-geschiedenis begint op ${codeFirstDay}. Claude Code wist sessies na 30 dagen, tenzij cleanupPeriodDays hoger staat.`));
+if (!HIDE_PROJECTS && !RENAMES.size && data.projects.length) log(t(`Shown on the page: project names (${data.projects.map(p => p.name).join(', ')}). Hide them with --hide-projects, or rename one with --rename "old=new".`,
+  `Op de pagina staan projectnamen (${data.projects.map(p => p.name).join(', ')}). Verberg ze met --hide-projects, of hernoem er een met --rename "oud=nieuw".`));
 console.log(htmlPath);
 
 if (OPEN) {

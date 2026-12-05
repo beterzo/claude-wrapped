@@ -1,0 +1,15 @@
+{
+  "name": "claude-wrapped",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Claude Wrapped, Beterzo-editie: jouw jaar met Claude als verhaal, deelkaart en video. Alles blijft op je eigen computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "wrapped": "node scripts/wrapped.mjs",
+    "video": "node scripts/video.mjs",
+    "test": "node test/run.mjs",
+    "test:video": "node test/run.mjs --video"
+  }
+}

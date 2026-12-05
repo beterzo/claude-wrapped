@@ -4,16 +4,16 @@ export const GAP_CAP_MS = 10 * 60 * 1000; // idle gaps longer than this do not c
 
 // Use-case "genres", scored from the first prompts of each session or chat.
 export const CATEGORIES = [
-  ['Building apps & sites', /\b(build|app|website|site|landing page|component|frontend|front-end|react|next\.?js|ui|page|feature|implement|dashboard|game|prototype|mvp|extension)\b/g],
-  ['Fixing bugs', /\b(bug|bugs|error|errors|fix|fixing|broken|crash|crashing|failing|fails|doesn'?t work|not working|issue|traceback|exception|stack trace|debug)\b/g],
-  ['Automation & agents', /\b(automate|automation|workflow|n8n|zapier|make\.com|agent|agents|cron|schedule|scheduled|webhook|integration|mcp|pipeline|bot|scrape|scraper)\b/g],
-  ['Writing & content', /\b(write|writing|rewrite|script|post|linkedin|email|copy|blog|article|caption|newsletter|youtube|outline|tweet|thread|hook|title|description|proposal)\b/g],
-  ['Data & analysis', /\b(data|analy[sz]e|analysis|csv|spreadsheet|sheet|excel|chart|report|metrics|sql|database|numbers|stats|dashboard|forecast)\b/g],
-  ['Research & learning', /\b(research|explain|what is|how does|how do|learn|compare|summari[sz]e|understand|teach|why does|find out)\b/g],
-  ['Design & media', /\b(design|logo|thumbnail|image|images|video|animation|animate|color|font|style|brand|branding|figma|render|edit|photo|music)\b/g],
-  ['DevOps & setup', /\b(deploy|deployment|install|setup|set up|config|configure|server|docker|git|github|vercel|netlify|env|ssh|vps|aws|domain|dns|ci)\b/g],
-  ['Refactoring & cleanup', /\b(refactor|clean ?up|organi[sz]e|rename|simplify|restructure|reorgani[sz]e|migrate|migration|tidy)\b/g],
-  ['Testing & review', /\b(test|tests|testing|review|audit|verify|check|qa|lint|coverage)\b/g],
+  ['Building apps & sites', /\b(build|app|website|site|landing page|component|frontend|front-end|react|next\.?js|ui|page|feature|implement|dashboard|game|prototype|mvp|extension|bouw|bouwen|bouwt|maak een|webpagina|pagina|knop|formulier|scherm|functie|prototype)\b/g],
+  ['Fixing bugs', /\b(bug|bugs|error|errors|fix|fixing|broken|crash|crashing|failing|fails|doesn'?t work|not working|issue|traceback|exception|stack trace|debug|fout|fouten|foutmelding|werkt niet|kapot|stuk|crasht|vastgelopen|los op|oplossen|repareer|herstel)\b/g],
+  ['Automation & agents', /\b(automate|automation|workflow|n8n|zapier|make\.com|agent|agents|cron|schedule|scheduled|webhook|integration|mcp|pipeline|bot|scrape|scraper|automatiseer|automatiseren|automatisering|koppeling|koppel|gepland|routine|elke ochtend|elke week)\b/g],
+  ['Writing & content', /\b(write|writing|rewrite|script|post|linkedin|email|copy|blog|article|caption|newsletter|youtube|outline|tweet|thread|hook|title|description|proposal|schrijf|schrijven|herschrijf|tekst|mail|mailtje|e-mail|bericht|appje|nieuwsbrief|voorstel|offerte|artikel|kop|concept)\b/g],
+  ['Data & analysis', /\b(data|analy[sz]e|analysis|csv|spreadsheet|sheet|excel|chart|report|metrics|sql|database|numbers|stats|dashboard|forecast|analyse|analyseer|grafiek|rapport|cijfers|tabel|overzicht|omzet|telling)\b/g],
+  ['Research & learning', /\b(research|explain|what is|how does|how do|learn|compare|summari[sz]e|understand|teach|why does|find out|onderzoek|zoek uit|uitzoeken|leg uit|uitleg|wat is|hoe werkt|vergelijk|vat samen|samenvatting|begrijp)\b/g],
+  ['Design & media', /\b(design|logo|thumbnail|image|images|video|animation|animate|color|font|style|brand|branding|figma|render|edit|photo|music|ontwerp|afbeelding|plaatje|animatie|kleur|huisstijl|foto|beeld|slides|presentatie|deck|muziek)\b/g],
+  ['DevOps & setup', /\b(deploy|deployment|install|setup|set up|config|configure|server|docker|git|github|vercel|netlify|env|ssh|vps|aws|domain|dns|ci|uitrollen|uitrol|installeer|installeren|installatie|instellen|configureer|domein|live zetten|publiceer)\b/g],
+  ['Refactoring & cleanup', /\b(refactor|clean ?up|organi[sz]e|rename|simplify|restructure|reorgani[sz]e|migrate|migration|tidy|opruimen|ruim op|hernoem|vereenvoudig|herstructureer|migreer|migratie)\b/g],
+  ['Testing & review', /\b(test|tests|testing|review|audit|verify|check|qa|lint|coverage|testen|getest|controleer|controleren|nakijken|kijk na|verifieer)\b/g],
 ];
 
 export function categorize(text) {
@@ -62,12 +62,12 @@ export function scorePrompt(A, prompt) {
   const words = wordCount(prompt);
   A.promptWords += words;
   const low = prompt.toLowerCase();
-  if (/\b(please|pls|plz)\b/.test(low)) A.please++;
-  if (/\b(thank you|thanks|thx|ty|appreciate it)\b/.test(low)) A.thanks++;
-  if (/\b(sorry|my bad|apologies)\b/.test(low)) A.sorry++;
-  if (/\b(wtf|wth|ffs|fuck\w*|shit\w*|damn\w*|goddamn|ugh+|bruh)\b/.test(low)) A.swears++;
-  if (/\b(that'?s wrong|still (not|broken|doesn'?t|isn'?t)|not what i (asked|wanted)|doesn'?t work|try again|you broke|nope)\b/.test(low)) A.pushback++;
-  if (/\b(wow|amazing|incredible|perfect|beautiful|love it|nailed it|awesome|insane)\b/.test(low)) A.wow++;
+  if (/\b(please|pls|plz|alsjeblieft|alstublieft|aub)\b/.test(low)) A.please++;
+  if (/\b(thank you|thanks|thx|ty|appreciate it|dank ?je ?wel|dank je|dank u|dankje|bedankt)\b/.test(low)) A.thanks++;
+  if (/\b(sorry|my bad|apologies|excuus|excuses|mijn fout)\b/.test(low)) A.sorry++;
+  if (/\b(wtf|wth|ffs|fuck\w*|shit\w*|damn\w*|goddamn|ugh+|bruh|kut\w*|godver\w*|verdomme|klote\w*)\b/.test(low)) A.swears++;
+  if (/\b(that'?s wrong|still (not|broken|doesn'?t|isn'?t)|not what i (asked|wanted)|doesn'?t work|try again|you broke|nope|dat klopt niet|klopt (nog steeds |nog )?niet|werkt (nog steeds |nog )?niet|nog steeds (niet|kapot|stuk|fout)|niet wat ik (vroeg|bedoel|bedoelde|wil|wilde)|probeer (het )?(opnieuw|nog eens))\b/.test(low)) A.pushback++;
+  if (/\b(wow|amazing|incredible|perfect|beautiful|love it|nailed it|awesome|insane|wauw|geweldig|prachtig|te gek|helemaal goed|goed zo|mooi zo|lekker bezig|top gedaan)\b/.test(low)) A.wow++;
   if (prompt.includes('?')) A.questions++;
   const letters = prompt.replace(/[^A-Za-z]/g, '');
   if (letters.length >= 12 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.75) A.allCaps++;
@@ -77,6 +77,6 @@ export function scorePrompt(A, prompt) {
 // Counts one Claude reply's text: words and the catchphrases.
 export function scoreReply(A, text) {
   A.claudeWords += wordCount(text);
-  if (/absolutely right/i.test(text)) A.absolutelyRight++;
-  if (/great question/i.test(text)) A.greatQuestion++;
+  if (/absolutely right|je hebt (helemaal|volkomen|absoluut|volledig|groot) gelijk/i.test(text)) A.absolutelyRight++;
+  if (/great question|goede vraag/i.test(text)) A.greatQuestion++;
 }

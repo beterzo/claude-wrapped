@@ -1,14 +1,41 @@
 <!doctype html>
-<html lang="en">
+<!--
+  Claude Wrapped, Beterzo edition. beterzo.tech/claude-wrapped
+  Based on claude-wrapped by Nate Herk: https://github.com/nateherkai/claude-wrapped
+
+  MIT License
+  Copyright (c) 2026 Nate Herk
+  Copyright (c) 2026 Beterzo (changes in this edition)
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+  Fonts: Bricolage Grotesque and JetBrains Mono, SIL Open Font License 1.1.
+  The Beterzo logo is a trademark of Beterzo and is not covered by the MIT license.
+-->
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claude Wrapped</title>
-<link rel="icon" href="__AIS_LOGO_DARK__">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="__LOGO_ICON__">
 <style>
+/*__FONTS__*/
 :root{
   --cream:#F3EEE3; --ink:#161412; --orange:#E2653A; --lime:#C8F43A; --violet:#6C4BFF; --pink:#FF7AB8;
   --sky:#55C6F5; --sun:#FFC53D; --forest:#0F3B2D; --mint:#A3F0C4; --night:#1A1240; --blue:#37BDF8;
@@ -119,6 +146,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .actions button.ghost{background:transparent;color:#fff;border:.5cqw solid rgba(255,255,255,.6)}
 .presented{display:flex;align-items:center;justify-content:center;gap:2.4cqw;margin-top:3.6cqw;font:700 2.6cqw/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.9}
 .presented img{height:6.2cqw;width:auto}
+.makeyours{text-align:center;margin-top:2cqw;font:700 2.9cqw/1.2 var(--mono);letter-spacing:.02em}
 .unofficial{text-align:center;margin-top:1.6cqw;font:500 2.1cqw/1.3 var(--mono);opacity:.45}
 .start{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3cqw;padding:4.4cqw 8cqw;border-radius:99cqw;background:var(--ink);color:var(--cream);font-weight:800;font-size:5.4cqw;position:relative;z-index:35}
 .start svg{width:5cqw;height:5cqw;fill:currentColor}
@@ -154,7 +182,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
   <div id="slides"></div>
 
 
-  <div class="paused-ind"><span>PAUSED</span></div>
+  <div class="paused-ind"><span id="pausedTxt">PAUSED</span></div>
   <div class="grain"></div>
 </main>
 
@@ -170,25 +198,70 @@ let D; try { D = JSON.parse(raw); } catch { D = null; }
 const params = new URLSearchParams(location.search);
 if (!D || params.has('demo')) D = DEMO;
 const MUTED_START = params.has('mute');
-const LOGO_DARK = "__AIS_LOGO_DARK__", LOGO_LIGHT = "__AIS_LOGO_LIGHT__";
+const LOGO_DARK = "__LOGO_DARK__", LOGO_LIGHT = "__LOGO_LIGHT__";
+const SITE = 'beterzo.tech/claude-wrapped';
+// Language: Dutch by default, English with --lang en (or ?lang=en on the URL).
+const LANG = (params.get('lang') || D.lang || 'nl') === 'en' ? 'en' : 'nl';
+const NL = LANG === 'nl';
+const t = (en, nl) => (NL ? nl : en);
+document.documentElement.lang = LANG;
 
 /* ============================== helpers ============================== */
 const $ = s => document.querySelector(s);
-const fmt = n => Math.round(n || 0).toLocaleString('en-US');
-const short = n => { n = n || 0; const a = Math.abs(n);
-  if (a >= 1e12) return (n/1e12).toFixed(1).replace(/\.0$/,'')+'T';
-  if (a >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'')+'B';
-  if (a >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M';
-  if (a >= 1e4) return (n/1e3).toFixed(0)+'K';
+const fmt = n => Math.round(n || 0).toLocaleString(NL ? 'nl-NL' : 'en-US');
+const dec = n => (NL ? String(n).replace('.', ',') : String(n));
+// short(n): "2.7M" in English, "2,7 miljoen" in Dutch. compact keeps it narrow for columns and tiles.
+const short = (n, compact) => { n = n || 0; const a = Math.abs(n); const f = v => dec(v.toFixed(1).replace(/\.0$/,''));
+  if (a >= 1e12) return f(n/1e12) + (NL ? (compact ? ' bln' : ' biljoen') : 'T');
+  if (a >= 1e9) return f(n/1e9) + (NL ? (compact ? ' mld' : ' miljard') : 'B');
+  if (a >= 1e6) return f(n/1e6) + (NL ? (compact ? ' mln' : ' miljoen') : 'M');
+  if (a >= 1e4) return NL && !compact ? fmt(Math.round(n/1e3) * 1e3) : (n/1e3).toFixed(0)+'K';
   return fmt(n); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = NL ? ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december']
+  : ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MON3 = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const DAYS = NL ? ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'] : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAY2 = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
 const dt = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
-const dateLong = k => { const d = dt(k); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
-const pct = x => { const p = x*100; return p >= 10 ? Math.round(p)+'%' : p >= 1 ? p.toFixed(1).replace(/\.0$/,'')+'%' : '<1%'; };
+const dateLong = k => { const d = dt(k); return NL ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+const pct = x => { const p = x*100; return p >= 10 ? Math.round(p)+'%' : p >= 1 ? dec(p.toFixed(1).replace(/\.0$/,''))+'%' : '<1%'; };
 const bigSize = (str, max = 46) => Math.min(max, 150 / Math.max(1, String(str).length));
-const plural = (n, w, ws) => `${fmt(n)} ${n === 1 ? w : (ws || w + 's')}`;
+const nameSize = (str, max = 15) => Math.min(max, 150 / Math.max(1, ...String(str).split(/\s+/).map(w => w.length)));
+const pl = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+/* ============================== Dutch names for what the scan reports in English ============================== */
+const GENRE_NL = { 'Building apps & sites': 'Apps en sites bouwen', 'Fixing bugs': 'Bugs oplossen', 'Automation & agents': 'Automatisering en agents',
+  'Writing & content': 'Schrijven en content', 'Data & analysis': 'Data en analyse', 'Research & learning': 'Onderzoek en leren',
+  'Design & media': 'Ontwerp en media', 'DevOps & setup': 'Installeren en uitrollen', 'Refactoring & cleanup': 'Opruimen en herschrijven',
+  'Testing & review': 'Testen en nakijken', 'Everything else': 'Al het andere' };
+const genre = n => (NL ? GENRE_NL[n] || n : n);
+const projName = n => (n === 'Claude app chats' ? t('Claude app chats', 'Chats in de Claude-app') : n === 'the Claude app' ? t('the Claude app', 'de Claude-app') : n);
+const CLOCK_NL = { 'Night Owl': 'Nachtuil', 'Early Bird': 'Vroege Vogel', 'Morning Builder': 'Ochtendbouwer', 'Afternoon Grinder': 'Middagwerker', 'Evening Shipper': 'Avondafmaker' };
+const PERSONA_NL = {
+  architect: ['De Architect', 'Je kwam om te bouwen. En dat deed je.', 'Het grootste deel van je tijd met Claude ging naar maken: nieuwe bestanden, grote aanpassingen, hele systemen. Jij tekent de plannen, Claude legt de stenen.'],
+  owl: ['De Nachtuil', 'Je beste ideeën komen als het donker is.', 'Een groot deel van je prompts kwam na negen uur \'s avonds. Terwijl de rest sliep, leverden jij en Claude werk af.'],
+  lark: ['De Vroege Vogel', 'Eerst koffie, dan Claude.', 'Je beste werk is af voordat de meeste mensen hun laptop openklappen. In de ochtend gebeurt het bij jou.'],
+  delegator: ['De Regisseur', 'Waarom alleen, als je een team kunt aansturen?', 'Je zette subagents in als een manager met een onbeperkt budget. Voor jou is Claude geen chat, maar een team.'],
+  shipper: ['De Afmaker', 'Niet gecommit is niet gebeurd.', 'Je sessies eindigen in commits. Voor jou is Claude een collega die het werk de deur uit moet krijgen.'],
+  toolsmith: ['De Smid', 'Jij bouwt het gereedschap dat de dingen bouwt.', 'Skills, commando\'s en koppelingen dragen jouw manier van werken. Je hebt van Claude je eigen machine gemaakt.'],
+  marathoner: ['De Doorzetter', 'Jij start geen sessie. Jij trekt erin.', 'Je sessies zijn lang en diep. Pak je een probleem op, dan blijf je erbij tot het af is.'],
+  speedrunner: ['De Sprinter', 'Erin, klaar, volgende.', 'Veel korte, scherpe sessies. Je weet precies wat je wilt, vraagt erom en gaat door.'],
+  wordsmith: ['De Schrijver', 'Jouw toetsenbord heeft een stem.', 'Scripts, posts, mails en opzetjes. Claude was vooral je schrijfmaatje, minder je programmeur.'],
+  detective: ['De Detective', 'Geen bug overleeft jou.', 'Je zocht dit jaar uit wat er stuk was en waarom. Foutmeldingen schrikken je niet af. Ze wijzen je de weg.'],
+  explorer: ['De Ontdekker', 'Elke keer weer een nieuw project.', 'Je sprong langs meer projecten dan de meeste mensen in een loopbaan aanraken. Nieuwsgierigheid is jouw besturingssysteem.'],
+  diplomat: ['De Diplomaat', 'Netjes blijven, ook tegen machines.', 'Je zei vaker alsjeblieft en dankjewel dan bijna iedereen. Nemen de machines het ooit over, dan sta jij op de goede lijst.'],
+};
+const PERSONA_KEY = { 'The Architect': 'architect', 'The Night Owl': 'owl', 'The Early Bird': 'lark', 'The Delegator': 'delegator', 'The Shipper': 'shipper', 'The Toolsmith': 'toolsmith',
+  'The Marathoner': 'marathoner', 'The Speedrunner': 'speedrunner', 'The Wordsmith': 'wordsmith', 'The Detective': 'detective', 'The Explorer': 'explorer', 'The Diplomat': 'diplomat' };
+// The four-letter code gets Dutch letters too: B/L, R/S, N/V, M/K.
+const LEGEND_NL = { B: ['B', 'Bouwer'], R: ['L', 'Lezer'], D: ['R', 'Regisseur'], S: ['S', 'Solo'], O: ['N', 'Nachtuil'], L: ['V', 'Vroeg'], M: ['M', 'Marathon'], Q: ['K', 'Kort'] };
+const TRAIT_NL = { 'Builder': 'Bouwer', 'Night owl': 'Nachtuil', 'Delegator': 'Regisseur', 'Marathoner': 'Doorzetter' };
+const traitLabel = l => (NL ? TRAIT_NL[l] || l : l);
+const PERS = (() => { const p = D.personality || {}; if (!NL) return p;
+  const nl = PERSONA_NL[p.key || PERSONA_KEY[p.name]]; const ru = PERSONA_NL[p.runnerUpKey || PERSONA_KEY[p.runnerUp]];
+  return { ...p, name: nl ? nl[0] : p.name, tagline: nl ? nl[1] : p.tagline, desc: nl ? nl[2] : p.desc, runnerUp: ru ? ru[0] : p.runnerUp,
+    legend: (p.legend || []).map(l => (LEGEND_NL[l.letter] ? { letter: LEGEND_NL[l.letter][0], word: LEGEND_NL[l.letter][1] } : l)) }; })();
 const T = D.totals || {};
 const YEAR = D.year;
 
@@ -292,30 +365,30 @@ const add = (o) => S.push(Object.assign({ dur: 7500, energy: 2 }, o));
 const firstName = D.name && D.name !== 'You' ? D.name : null;
 const topModel = (D.models || [])[0];
 const CH = D.chat || null;
-const sessWord = T.codeSessions === 0 && CH ? 'chats' : CH ? 'sessions and chats' : 'sessions';
+const sessWord = T.codeSessions === 0 && CH ? 'chats' : CH ? t('sessions and chats', 'sessies en chats') : t('sessions', 'sessies');
 const hours = T.activeHours || 0;
-const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(hours * 60)) : hours, timeU = useMin ? 'minutes' : 'hours';
+const useMin = hours < 2, timeN = useMin ? Math.max(1, T.minutes || Math.round(hours * 60)) : hours, timeU = useMin ? t('minutes', timeN === 1 ? 'minuut' : 'minuten') : t('hours', 'uur');
 
 // 1. Cover
 add({ id: 'cover', theme: 'cream', dur: 0, energy: 0, html: () => `
   <svg class="ring" viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
-  <text fill="${P.cream.ac}"><textPath href="#cp">claude wrapped ${YEAR} &#183; your year with claude &#183; claude wrapped ${YEAR} &#183; your year &#183;</textPath></text></svg>
+  <text fill="${P.cream.ac}"><textPath href="#cp">claude wrapped ${YEAR} &#183; ${t('your year with claude', 'jouw jaar met claude')} &#183; claude wrapped ${YEAR} &#183; ${t('your year', 'jouw jaar')} &#183;</textPath></text></svg>
   ${shapes([{k:'flower',x:-18,y:68,w:56,c:P.cream.ac,t:18},{k:'circle',x:72,y:3,w:32,c:'#6C4BFF',t:12}])}
   <div class="content">
-    <div class="kicker a" style="--d:.1s">${firstName ? esc(firstName) + ', this is' : 'This is'}</div>
-    <div class="h1 a mt1" style="--d:.2s;font-size:19cqw">Your ${YEAR}<br>Claude<br>Wrapped</div>
-    <div class="body a mt2" style="--d:.45s;max-width:70cqw">Every session, every prompt, and every late night with Claude, wrapped into one story.</div>
+    <div class="kicker a" style="--d:.1s">${firstName ? esc(firstName) + t(', this is', ', dit is') : t('This is', 'Dit is')}</div>
+    <div class="h1 a mt1" style="--d:.2s;font-size:19cqw">${t('Your', 'Jouw')} ${YEAR}<br>Claude<br>Wrapped</div>
+    <div class="body a mt2" style="--d:.45s;max-width:70cqw">${t('Every session, every prompt, and every late night with Claude, wrapped into one story.', 'Elke sessie, elke prompt en elke late avond met Claude, in één verhaal.')}</div>
     <div class="spacer"></div>
-    <div class="a" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Let's go</button></div>
-    <div class="small a mt2" style="--d:.9s">Sound on for the full experience. Made from your Claude history on this computer. Nothing leaves it.</div>
+    <div class="a" style="--d:.7s"><button class="start" id="startBtn"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>${t("Let's go", 'Kom maar op')}</button></div>
+    <div class="small a mt2" style="--d:.9s">${t('Sound on for the full experience. Made from your Claude history on this computer. Nothing leaves it.', 'Zet je geluid aan. Gemaakt van je Claude-geschiedenis op deze computer. Er gaat niets naar buiten.')}</div>
   </div>` });
 
 // 2. Intro
 add({ id: 'intro', theme: 'orange', dur: 6000, energy: 1, html: () => `
   ${shapes([{k:'circle',x:58,y:-6,w:70,c:'#FF8E5E',t:16},{k:'star',x:-10,y:70,w:46,c:'#161412',t:20,r:60},{k:'stripes',x:68,y:74,w:34,c:'#FFF6EA',o:.5}])}
   <div class="content" style="justify-content:center">
-    <div class="h1 a" style="--d:.15s">${YEAR} was a big year for you and Claude.</div>
-    <div class="h3 a mt3" style="--d:1.4s">You asked. Claude built.<br>Let's look back at all of it.</div>
+    <div class="h1 a" style="--d:.15s">${t(`${YEAR} was a big year for you and Claude.`, `${YEAR} was een groot jaar voor jou en Claude.`)}</div>
+    <div class="h3 a mt3" style="--d:1.4s">${t("You asked. Claude built.<br>Let's look back at all of it.", 'Jij vroeg. Claude bouwde.<br>We kijken terug op alles.')}</div>
   </div>` });
 
 // 3. First prompt
@@ -324,11 +397,11 @@ if (D.firstPrompt) {
   add({ id: 'first', theme: 'ink', dur: 8000, energy: 1, html: () => `
     ${shapes([{k:'grid',x:62,y:6,w:36,c:'#C8F43A',o:.5},{k:'half',x:-8,y:80,w:56,c:'#E2653A',t:15}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Where it started</div>
-      <div class="h2 a mt1" style="--d:.2s">${dateLong(fp.date)}. Your first prompt of ${YEAR}${D.coverage && D.coverage.partial ? ' (as far back as your history goes)' : ''}:</div>
+      <div class="kicker a" style="--d:.1s">${t('Where it started', 'Waar het begon')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${dateLong(fp.date)}. ${t('Your first prompt of', 'Je eerste prompt van')} ${YEAR}${D.coverage && D.coverage.partial ? t(' (as far back as your history goes)', ' (zo ver gaat je geschiedenis terug)') : ''}:</div>
       <div class="term a mt3" style="--d:.6s"><div class="top"><i></i><i></i><i></i></div><pre><span style="color:#E2653A">&gt; </span><span id="typed"></span><span class="cur"></span></pre></div>
       <div class="spacer"></div>
-      <div class="body a" style="--d:1.2s">${fp.project ? 'In <b>' + esc(fp.project) + '</b>. ' : ''}Everything after this started with that one line.</div>
+      <div class="body a" style="--d:1.2s">${fp.project ? 'In <b>' + esc(projName(fp.project)) + '</b>. ' : ''}${t('Everything after this started with that one line.', 'Alles daarna begon met die ene regel.')}</div>
     </div>`,
     enter(el) { const s = fp.text.length > 150 ? fp.text.slice(0, 147) + '...' : fp.text; const out = el.querySelector('#typed'); out.textContent = ''; let i = 0; clearInterval(this._t);
       setTimeout(() => { this._t = setInterval(() => { out.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(this._t); }, Math.max(18, Math.min(70, 1800 / s.length))); }, 900); } });
@@ -342,13 +415,13 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
   const months = MONTHS.map((mn, m) => { const first = new Date(YEAR, m, 1), days = new Date(YEAR, m + 1, 0).getDate(); const cells = [];
     for (let i = 0; i < first.getDay(); i++) cells.push('<i style="visibility:hidden"></i>');
     for (let d = 1; d <= days; d++) { const k = `${YEAR}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; cells.push(`<i style="background:${col((D.heat || {})[k] || 0)};--d:${(0.5 + m*0.1 + d*0.005).toFixed(3)}s"></i>`); }
-    return `<div class="mon"><div class="mn">${mn.slice(0,3)}</div><div class="cal">${cells.join('')}</div></div>`; }).join('');
+    return `<div class="mon"><div class="mn">${NL ? MON3[m] : mn.slice(0,3)}</div><div class="cal">${cells.join('')}</div></div>`; }).join('');
   return `<div class="content">
-    <div class="kicker a" style="--d:.1s">Showing up</div>
-    <div class="h1 a mt1" style="--d:.2s">You opened Claude on <span style="color:#6C4BFF">${fmt(T.activeDays)}</span> days this year.</div>
+    <div class="kicker a" style="--d:.1s">${t('Showing up', 'Je was erbij')}</div>
+    <div class="h1 a mt1" style="--d:.2s">${t('You opened Claude on', 'Je opende Claude op')} <span style="color:#6C4BFF">${fmt(T.activeDays)}</span> ${t('days this year.', T.activeDays === 1 ? 'dag dit jaar.' : 'dagen dit jaar.')}</div>
     <div class="months mt3">${months}</div>
     <div class="spacer"></div>
-    ${T.longestStreak > 1 ? `<div class="h3 a" style="--d:2.2s">Your longest streak: ${plural(T.longestStreak, 'day')} in a row${T.streakEnd ? ', ending ' + dateLong(T.streakEnd) : ''}.</div>` : ''}
+    ${T.longestStreak > 1 ? `<div class="h3 a" style="--d:2.2s">${t('Your longest streak:', 'Je langste reeks:')} ${pl(T.longestStreak, t('day', 'dag'), t('days', 'dagen'))} ${t('in a row', 'op rij')}${T.streakEnd ? t(', ending ', ', tot en met ') + dateLong(T.streakEnd) : ''}.</div>` : ''}
   </div>`; } });
 
 // 5. Quiz (guess first, then reveal)
@@ -362,8 +435,8 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
   add({ id: 'quiz', theme: 'violet', dur: 0, energy: 2, quiz: true, html: () => `
     ${shapes([{k:'star',x:72,y:38,w:30,c:'#C8F43A',t:22,r:90},{k:'ring',x:-22,y:34,w:36,c:'#FF7AB8'}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Quick game</div>
-      <div class="h2 a mt1" style="--d:.2s">How many ${useHours ? 'hours do you think you spent with Claude' : 'prompts do you think you sent'} this year?</div>
+      <div class="kicker a" style="--d:.1s">${t('Quick game', 'Even raden')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t(`How many ${useHours ? 'hours do you think you spent with Claude' : 'prompts do you think you sent'} this year?`, useHours ? 'Hoeveel uur werkte jij dit jaar met Claude, denk je?' : 'Hoeveel prompts stuurde jij dit jaar, denk je?')}</div>
       <div class="spacer"></div>
       <div class="opts">${opts.map((o, i) => `<button class="opt a" style="--d:${.5 + i*.15}s" data-right="${o.right}"><span>${fmt(o.v)}</span><span class="mark"></span></button>`).join('')}</div>
       <div class="h3 mt2" id="quizMsg" style="min-height:8cqw"></div>
@@ -371,7 +444,7 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
     enter(el) { el.querySelectorAll('.opt').forEach(b => { b.classList.remove('right', 'wrong'); b.disabled = false; b.querySelector('.mark').textContent = ''; b.onclick = (e) => {
       e.stopPropagation(); if (el.dataset.done) return; el.dataset.done = 1; const ok = b.dataset.right === 'true';
       el.querySelectorAll('.opt').forEach(x => { if (x.dataset.right === 'true') { x.classList.add('right'); x.querySelector('.mark').textContent = '✓'; } else x.classList.add('wrong'); });
-      el.querySelector('#quizMsg').textContent = ok ? 'Nailed it. You know yourself.' : 'Not quite. Here is the real number.';
+      el.querySelector('#quizMsg').textContent = ok ? t('Nailed it. You know yourself.', 'Raak. Je kent jezelf.') : t('Not quite. Here is the real number.', 'Net niet. Dit is het echte getal.');
       ok ? Music.sparkle() : Music.tap(); Player.resumeAfter(2400); }; }); delete el.dataset.done; el.querySelector('#quizMsg').textContent = ''; } });
 }
 
@@ -379,14 +452,16 @@ add({ id: 'days', theme: 'lime', dur: 8500, energy: 2, html: () => {
 add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () => `
   ${shapes([{k:'circle',x:30,y:26,w:100,c:'#FF9ECB',t:16},{k:'star',x:74,y:13,w:20,c:'#161412',r:90}])}
   <div class="content">
-    <div class="kicker a" style="--d:.1s">Time well spent</div>
+    <div class="kicker a" style="--d:.1s">${t('Time well spent', 'Goed bestede tijd')}</div>
     <div class="spacer"></div>
-    <div class="h2 a" style="--d:.2s">You spent</div>
+    <div class="h2 a" style="--d:.2s">${t('You spent', 'Je werkte')}</div>
     <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(timeN))}cqw" data-count="${timeN}">0</div>
-    <div class="h2 a" style="--d:.5s">${timeU} with Claude.</div>
+    <div class="h2 a" style="--d:.5s">${timeU} ${t('with Claude.', 'met Claude.')}</div>
     <div class="spacer"></div>
-    <div class="h3 a" style="--d:1.6s">That's ${hours >= 48 ? fmt(Math.round(hours / 24)) + ' full days' : hours >= 8 ? Math.round(hours / 8) + ' full workdays' : 'a solid start'}.</div>
-    ${T.claudeHours > hours * 1.15 ? `<div class="body a mt2" style="--d:2.2s">And because you ran sessions side by side, Claude itself logged <b>${fmt(T.claudeHours)} hours</b> of work for you.</div>` : ''}
+    <div class="h3 a" style="--d:1.6s">${t(`That's ${hours >= 48 ? fmt(Math.round(hours / 24)) + ' full days' : hours >= 8 ? Math.round(hours / 8) + ' full workdays' : 'a solid start'}.`,
+      hours >= 48 ? `Dat zijn ${fmt(Math.round(hours / 24))} volle dagen.` : hours >= 12 ? `Dat zijn ${Math.round(hours / 8)} volle werkdagen.` : hours >= 8 ? 'Dat is een volle werkdag.' : 'Een mooi begin.')}</div>
+    ${T.claudeHours > hours * 1.15 ? `<div class="body a mt2" style="--d:2.2s">${t(`And because you ran sessions side by side, Claude itself logged <b>${fmt(T.claudeHours)} hours</b> of work for you.`, `En omdat je sessies naast elkaar liet lopen, werkte Claude zelf <b>${fmt(T.claudeHours)} uur</b> voor je.`)}</div>` : ''}
+    ${D.coverage?.hoursFrom && !CH ? `<div class="foot a" style="--d:2.6s">${t(`Hours counted from ${dateLong(D.coverage.hoursFrom)}. Claude Code had already cleared the sessions before that.`, `Uren geteld vanaf ${dateLong(D.coverage.hoursFrom)}. De sessies daarvoor had Claude Code al gewist.`)}</div>` : ''}
   </div>` });
 
 // 7. Prompts and words
@@ -397,12 +472,13 @@ add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () 
   add({ id: 'words', theme: 'sky', dur: 8500, energy: 3, html: () => `
     ${shapes([{k:'circle',x:-14,y:42,w:30,c:'#FFF6EA',o:.55}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">The conversation</div>
-      <div class="h1 a mt1" style="--d:.2s">You sent <span data-count="${T.prompts}">0</span> prompts.</div>
-      <div class="h2 a mt2" style="--d:1.2s">Claude wrote back ${short(T.claudeWords)} words.</div>
+      <div class="kicker a" style="--d:.1s">${t('The conversation', 'Het gesprek')}</div>
+      <div class="h1 a mt1" style="--d:.2s">${t('You sent', 'Je stuurde')} <span data-count="${T.prompts}">0</span> prompts.</div>
+      <div class="h2 a mt2" style="--d:1.2s">${t(`Claude wrote back ${short(T.claudeWords)} words.`, `Claude schreef ${short(T.claudeWords)} woorden terug.`)}</div>
       <div class="spacer"></div>
       <div class="books">${Array.from({ length: nBooks }, (_, i) => `<i style="height:${(nBooks > 18 ? 12 : 18) + (i*37)%(nBooks > 18 ? 8 : 14)}cqw;background:${bookColors[i % bookColors.length]};--d:${(1.8 + i*0.06).toFixed(2)}s"></i>`).join('')}</div>
-      <div class="h3 a mt2" style="--d:2.4s">${novels >= 1 ? `That's about ${fmt(Math.round(novels))} novel${Math.round(novels) === 1 ? '' : 's'} worth of words.` : `That's ${fmt(T.claudeWords)} words, written just for you.`}</div>
+      <div class="h3 a mt2" style="--d:2.4s">${t(novels >= 1 ? `That's about ${fmt(Math.round(novels))} novel${Math.round(novels) === 1 ? '' : 's'} worth of words.` : `That's ${fmt(T.claudeWords)} words, written just for you.`,
+        novels >= 1 ? (Math.round(novels) <= 1 ? 'Dat is ongeveer 1 roman aan woorden.' : `Dat zijn ongeveer ${fmt(Math.round(novels))} romans aan woorden.`) : `Dat zijn ${fmt(T.claudeWords)} woorden, speciaal voor jou geschreven.`)}</div>
     </div>` });
 }
 
@@ -411,19 +487,19 @@ if (topModel) {
   add({ id: 'model-tease', theme: 'night', dur: 3800, energy: 2, cue: 'riser', html: () => `
     ${shapes([{k:'ring',x:10,y:30,w:80,c:'#FF7AB8',t:8,o:.6},{k:'ring',x:24,y:38,w:52,c:'#6C4BFF',t:10,o:.8}])}
     <div class="content" style="justify-content:center;text-align:center">
-      <div class="h2 a" style="--d:.1s">Out of every model you used this year,</div>
-      <div class="h2 a mt2" style="--d:1.2s;color:#FF7AB8">one was your favorite.</div>
+      <div class="h2 a" style="--d:.1s">${t('Out of every model you used this year,', 'Van alle modellen die je dit jaar gebruikte,')}</div>
+      <div class="h2 a mt2" style="--d:1.2s;color:#FF7AB8">${t('one was your favorite.', 'was er één je favoriet.')}</div>
     </div>` });
   const others = D.models.slice(1, 5);
   const maxShare = D.models[0].share || 1;
   add({ id: 'model', theme: 'sun', dur: 9000, energy: 4, cue: 'impact', html: () => `
     ${shapes([{k:'star',x:46,y:4,w:66,c:'#FFFFFF',t:26,r:120,o:.55},{k:'circle',x:-16,y:44,w:34,c:'#6C4BFF'}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Your top model</div>
+      <div class="kicker a" style="--d:.1s">${t('Your top model', 'Je topmodel')}</div>
       <div class="big pop" style="--d:.25s;font-size:${bigSize(topModel.name.split(' ').reduce((a, w) => w.length > a.length ? w : a, ''), 40)}cqw;margin-top:4cqw;line-height:.86">${topModel.name.split(' ').map(esc).join('<br>')}</div>
-      <div class="h3 a mt2" style="--d:.8s">${pct(topModel.share)} of everything Claude did for you ran on ${esc(topModel.name)}.</div>
+      <div class="h3 a mt2" style="--d:.8s">${t(`${pct(topModel.share)} of everything Claude did for you ran on ${esc(topModel.name)}.`, `${pct(topModel.share)} van alles wat Claude voor je deed, draaide op ${esc(topModel.name)}.`)}</div>
       <div class="spacer"></div>
-      ${others.length ? `<div class="kicker a" style="--d:1.4s">The rest of your lineup</div>
+      ${others.length ? `<div class="kicker a" style="--d:1.4s">${t('The rest of your lineup', 'De rest van je opstelling')}</div>
       <div class="rank mt1">${others.map((m, i) => `<div class="barrow a" style="--d:${1.5 + i*.15}s"><span class="lab">${i+2}. ${esc(m.name)}</span><span class="track" style="background:rgba(22,20,18,.1)"><span class="fill" data-w="${Math.max(4, m.share / maxShare * 100)}" style="background:#161412"></span></span><span class="val">${pct(m.share)}</span></div>`).join('')}</div>` : ''}
     </div>` });
 }
@@ -434,13 +510,13 @@ if ((D.projects || []).length > 1) {
   add({ id: 'projects', theme: 'cream', dur: 8500, energy: 3, html: () => `
     ${shapes([{k:'flower',x:66,y:-6,w:44,c:'#E2653A',t:20}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Your top projects</div>
-      <div class="h2 a mt1" style="--d:.2s">The places you kept coming back to.</div>
+      <div class="kicker a" style="--d:.1s">${t('Your top projects', 'Je topprojecten')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t('The places you kept coming back to.', 'De plekken waar je steeds terugkwam.')}</div>
       <div class="hero1 a mt3" style="--d:.5s;background:#161412;color:#F3EEE3">
         <div class="disc" style="background:#E2653A;color:#161412">1</div>
-        <div style="min-width:0"><div class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p1.name)}</div><div class="small" style="opacity:.8">${fmt(p1.hours)} hours &#183; ${plural(p1.sessions, 'session')}</div></div>
+        <div style="min-width:0"><div class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(projName(p1.name))}</div><div class="small" style="opacity:.8">${fmt(p1.hours)} ${t('hours', 'uur')} &#183; ${pl(p1.sessions, t('session', 'sessie'), t('sessions', 'sessies'))}</div></div>
       </div>
-      <div class="rank">${rest.map((p, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n">${i+2}</span><span class="t"><b>${esc(p.name)}</b><small>${fmt(p.hours)} hours &#183; ${plural(p.prompts, 'prompt')}</small></span></div>`).join('')}</div>
+      <div class="rank">${rest.map((p, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n">${i+2}</span><span class="t"><b>${esc(projName(p.name))}</b><small>${fmt(p.hours)} ${t('hours', 'uur')} &#183; ${pl(p.prompts, 'prompt', 'prompts')}</small></span></div>`).join('')}</div>
     </div>` });
 }
 
@@ -449,18 +525,19 @@ if (CH && CH.conversations) {
   add({ id: 'chat', theme: 'cream', dur: 9000, energy: 3, html: () => `
     ${shapes([{k:'circle',x:66,y:16,w:42,c:'#6C4BFF',t:18}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">In the Claude app</div>
-      <div class="h2 a mt1" style="--d:.2s">You started</div>
+      <div class="kicker a" style="--d:.1s">${t('In the Claude app', 'In de Claude-app')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t('You started', 'Je begon')}</div>
       <div class="big a" style="--d:.35s;font-size:${bigSize(fmt(CH.conversations), 34)}cqw" data-count="${CH.conversations}">0</div>
-      <div class="h2 a" style="--d:.5s">chats with Claude.</div>
+      <div class="h2 a" style="--d:.5s">${t('chats with Claude.', 'chats met Claude.')}</div>
       <div class="tiles mt3">
-        <div class="tile pop" style="--d:.9s;background:#161412;color:#FFF6EA"><b data-count="${CH.messages}">0</b><span>messages back and forth</span></div>
-        ${CH.artifacts ? `<div class="tile pop" style="--d:1.05s;background:#E2653A;color:#161412"><b data-count="${CH.artifacts}">0</b><span>artifacts Claude made for you</span></div>` : ''}
-        ${CH.projects ? `<div class="tile pop" style="--d:1.2s;background:#6C4BFF;color:#FFF8EE"><b>${fmt(CH.projects)}</b><span>${CH.projects === 1 ? 'project' : 'projects'} you set up</span></div>` : ''}
-        ${CH.attachments ? `<div class="tile pop" style="--d:1.35s;background:#FFF6EA;color:#161412"><b data-count="${CH.attachments}">0</b><span>files you shared</span></div>` : ''}
+        <div class="tile pop" style="--d:.9s;background:#161412;color:#FFF6EA"><b data-count="${CH.messages}">0</b><span>${t('messages back and forth', 'berichten heen en weer')}</span></div>
+        ${CH.artifacts ? `<div class="tile pop" style="--d:1.05s;background:#E2653A;color:#161412"><b data-count="${CH.artifacts}">0</b><span>${t('artifacts Claude made for you', 'artifacts die Claude voor je maakte')}</span></div>` : ''}
+        ${CH.projects ? `<div class="tile pop" style="--d:1.2s;background:#6C4BFF;color:#FFF8EE"><b>${fmt(CH.projects)}</b><span>${t(`${CH.projects === 1 ? 'project' : 'projects'} you set up`, CH.projects === 1 ? 'project dat je opzette' : 'projecten die je opzette')}</span></div>` : ''}
+        ${CH.attachments ? `<div class="tile pop" style="--d:1.35s;background:#FFF6EA;color:#161412"><b data-count="${CH.attachments}">0</b><span>${t('files you shared', 'bestanden die je deelde')}</span></div>` : ''}
       </div>
       <div class="spacer"></div>
-      ${CH.longest ? `<div class="h3 a" style="--d:1.9s">Your longest chat, "${esc(CH.longest.name)}", went ${fmt(CH.longest.messages)} messages deep.</div>` : ''}
+      ${CH.longest ? `<div class="h3 a" style="--d:1.9s">${CH.longest.name ? t(`Your longest chat, "${esc(CH.longest.name)}", went ${fmt(CH.longest.messages)} messages deep.`, `Je langste chat, "${esc(CH.longest.name)}", ging ${fmt(CH.longest.messages)} berichten diep.`)
+        : t(`Your longest chat went ${fmt(CH.longest.messages)} messages deep.`, `Je langste chat ging ${fmt(CH.longest.messages)} berichten diep.`)}</div>` : ''}
     </div>` });
 }
 
@@ -471,11 +548,11 @@ if (CH && CH.conversations) {
     add({ id: 'skills', theme: 'forest', dur: 8500, energy: 3, html: () => `
       ${shapes([{k:'stripes',x:64,y:4,w:40,c:'#FFC53D',o:.7,r:-10},{k:'circle',x:-20,y:80,w:48,c:'#A3F0C4',o:.25}])}
       <div class="content">
-        <div class="kicker a" style="--d:.1s">On repeat</div>
-        <div class="h2 a mt1" style="--d:.2s">Your most-played ${(D.skills || []).length ? 'skills' : 'commands'}.</div>
-        <div class="rank mt3">${list.slice(0, 5).map((s, i) => `<div class="row slideL" style="--d:${.5 + i*.18}s"><span class="n" style="color:#FFC53D">${i+1}</span><span class="t"><b>/${esc(s.name)}</b><small>played ${plural(s.count, 'time')}</small></span></div>`).join('')}</div>
+        <div class="kicker a" style="--d:.1s">${t('On repeat', 'Op repeat')}</div>
+        <div class="h2 a mt1" style="--d:.2s">${t('Your most-played', 'Je meest gedraaide')} ${(D.skills || []).length ? 'skills' : t('commands', "commando's")}.</div>
+        <div class="rank mt3">${list.slice(0, 5).map((s, i) => `<div class="row slideL" style="--d:${.5 + i*.18}s"><span class="n" style="color:#FFC53D">${i+1}</span><span class="t"><b>/${esc(s.name)}</b><small>${t(`played ${pl(s.count, 'time', 'times')}`, `${fmt(s.count)} keer gedraaid`)}</small></span></div>`).join('')}</div>
         <div class="spacer"></div>
-        <div class="body a" style="--d:1.8s">/${esc(list[0].name)} was your song of the year.</div>
+        <div class="body a" style="--d:1.8s">/${esc(list[0].name)} ${t('was your song of the year.', 'was jouw nummer van het jaar.')}</div>
       </div>` });
   }
 }
@@ -483,16 +560,16 @@ if (CH && CH.conversations) {
 // 12. Tools
 if ((D.tools || []).length) {
   const tl = D.tools.slice(0, 6); const max = tl[0].count || 1;
-  const label = n => n === 'MCP' ? 'Connectors (MCP)' : n === 'Task' || n === 'Agent' ? 'Subagents' : n;
+  const label = n => n === 'MCP' ? t('Connectors (MCP)', 'Koppelingen (MCP)') : n === 'Task' || n === 'Agent' ? 'Subagents' : n;
   add({ id: 'tools', theme: 'ink', dur: 8000, energy: 3, html: () => `
     ${shapes([{k:'half',x:66,y:-10,w:46,c:'#6C4BFF',t:14,o:.8}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Claude's toolbox</div>
-      <div class="h2 a mt1" style="--d:.2s">Your most-used tool was <span style="color:#C8F43A">${esc(label(tl[0].name))}</span>.</div>
+      <div class="kicker a" style="--d:.1s">${t("Claude's toolbox", 'De gereedschapskist van Claude')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t('Your most-used tool was', 'Je meest gebruikte tool was')} <span style="color:#C8F43A">${esc(label(tl[0].name))}</span>.</div>
       <div class="big a" style="--d:.5s;font-size:${bigSize(fmt(tl[0].count), 30)}cqw;margin-top:3cqw" data-count="${tl[0].count}">0</div>
-      <div class="small a" style="--d:.6s">times Claude reached for it</div>
+      <div class="small a" style="--d:.6s">${t('times Claude reached for it', 'keer greep Claude ernaar')}</div>
       <div class="spacer"></div>
-      <div class="rank">${tl.map((t, i) => `<div class="barrow a" style="--d:${1 + i*.12}s"><span class="lab">${esc(label(t.name))}</span><span class="track" style="background:rgba(255,255,255,.08)"><span class="fill" data-w="${Math.max(3, t.count / max * 100)}" style="background:${i ? '#F3EEE3' : '#C8F43A'}"></span></span><span class="val">${short(t.count)}</span></div>`).join('')}</div>
+      <div class="rank">${tl.map((t, i) => `<div class="barrow a" style="--d:${1 + i*.12}s"><span class="lab">${esc(label(t.name))}</span><span class="track" style="background:rgba(255,255,255,.08)"><span class="fill" data-w="${Math.max(3, t.count / max * 100)}" style="background:${i ? '#F3EEE3' : '#C8F43A'}"></span></span><span class="val">${short(t.count, true)}</span></div>`).join('')}</div>
     </div>` });
 }
 
@@ -515,9 +592,9 @@ if ((D.useCases || []).length) {
     if (ok) break; }
   add({ id: 'usecases', theme: 'pink', dur: 8500, energy: 3, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Your genres</div>
-      <div class="h2 a mt1" style="--d:.2s">You used Claude for ${plural(D.useCases.length, 'kind')} of work. Your top genre was ${esc(top1.name)}.</div>
-      <div style="position:relative;width:${W}cqw;height:${H}cqw;margin-top:4cqw">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.5cqw"><div><div style="font-weight:800;font-size:${Math.max(3, c.r/3.2)}cqw;line-height:1">${pct(c.u.share)}</div><div style="font-weight:700;font-size:${Math.max(2.4, c.r/7)}cqw;line-height:1.1;margin-top:.6cqw">${esc(c.u.name)}</div></div></div>`).join('')}</div>
+      <div class="kicker a" style="--d:.1s">${t('Your genres', 'Je genres')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t(`You used Claude for ${pl(D.useCases.length, 'kind', 'kinds')} of work. Your top genre was ${esc(top1.name)}.`, `Je gebruikte Claude voor ${pl(D.useCases.length, 'soort', 'soorten')} werk. Je topgenre was ${esc(genre(top1.name))}.`)}</div>
+      <div style="position:relative;width:${W}cqw;height:${H}cqw;margin-top:4cqw">${circles.map(c => `<div class="pop" style="--d:${.6 + c.i*.15}s;position:absolute;left:${c.x - c.r}cqw;top:${c.y - c.r}cqw;width:${2*c.r}cqw;height:${2*c.r}cqw;border-radius:50%;background:${cols[c.i]};color:${fg[c.i]};display:grid;place-items:center;text-align:center;padding:1.5cqw"><div><div style="font-weight:800;font-size:${Math.max(3, c.r/3.2)}cqw;line-height:1">${pct(c.u.share)}</div><div style="font-weight:700;font-size:${Math.max(2.4, c.r/7)}cqw;line-height:1.1;margin-top:.6cqw">${esc(genre(c.u.name))}</div></div></div>`).join('')}</div>
     </div>` });
 }
 
@@ -527,8 +604,8 @@ if ((D.langs || []).length) {
   add({ id: 'langs', theme: 'sky', dur: 7000, energy: 2, html: () => `
     ${shapes([{k:'grid',x:66,y:70,w:34,c:'#161412',o:.5},{k:'star',x:-10,y:-4,w:34,c:'#FFF6EA',r:90}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Languages</div>
-      <div class="h1 a mt1" style="--d:.2s">Your top language was ${esc(L[0].name)}.</div>
+      <div class="kicker a" style="--d:.1s">${t('Languages', 'Talen')}</div>
+      <div class="h1 a mt1" style="--d:.2s">${t('Your top language was', 'Je toptaal was')} ${esc(L[0].name)}.</div>
       <div class="a mt3" style="--d:.7s;display:flex;height:14cqw;border-radius:4cqw;overflow:hidden">${L.map((l, i) => `<div style="flex:${l.share};background:${lc[i]}"></div>`).join('')}</div>
       <div class="rank mt2">${L.map((l, i) => `<div class="row slideL" style="--d:${1 + i*.1}s"><span style="width:5cqw;height:5cqw;border-radius:50%;background:${lc[i]}"></span><span class="t"><b style="font-size:5cqw">${esc(l.name)}</b></span><span class="small" style="opacity:1">${pct(l.share)}</span></div>`).join('')}</div>
     </div>` });
@@ -538,39 +615,40 @@ if ((D.langs || []).length) {
 {
   const H = D.clock?.hours || []; const mx = Math.max(1, ...H); const ph = D.clock?.peakHour ?? 12;
   const wd = D.weekdays || []; const topDay = wd.length ? DAYS[wd.indexOf(Math.max(...wd))] : null;
+  const clockLabel = NL ? (CLOCK_NL[D.clock?.label] || 'Bouwer') : (D.clock?.label || 'Builder');
   const bars = H.map((v, h) => { const a = (h / 24) * Math.PI * 2 - Math.PI / 2; const r0 = 22, r1 = 22 + (v / mx) * 24;
     return `<line x1="${50 + r0*Math.cos(a)}" y1="${50 + r0*Math.sin(a)}" x2="${50 + r1*Math.cos(a)}" y2="${50 + r1*Math.sin(a)}" stroke="${h === ph ? '#FF7AB8' : '#F3EEE3'}" stroke-width="3.4" stroke-linecap="round" class="pop" style="--d:${(.6 + h*.04).toFixed(2)}s;transform-origin:50px 50px"/>`; }).join('');
   add({ id: 'clock', theme: 'night', dur: 8000, energy: 2, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Your Claude clock</div>
-      <div class="h1 a mt1" style="--d:.2s">You're ${/^[aeiou]/i.test(D.clock?.label || 'Builder') ? 'an' : 'a'} <span style="color:#FF7AB8">${esc(D.clock?.label || 'Builder')}</span>.</div>
+      <div class="kicker a" style="--d:.1s">${t('Your Claude clock', 'Je Claude-klok')}</div>
+      <div class="h1 a mt1" style="--d:.2s;font-size:${Math.min(12, 150 / Math.max(1, clockLabel.length + 1))}cqw">${t(`You're ${/^[aeiou]/i.test(clockLabel) ? 'an' : 'a'}`, 'Je bent een')} <span style="color:#FF7AB8">${esc(clockLabel)}</span>.</div>
       <svg viewBox="0 0 100 100" class="mt2" style="width:78cqw;align-self:center;overflow:visible">${bars}
-        <text x="50" y="47" text-anchor="middle" fill="#F3EEE3" style="font:800 7px var(--display)">${esc(D.clock?.peakLabel || '')}</text>
-        <text x="50" y="56" text-anchor="middle" fill="#F3EEE3" opacity=".7" style="font:500 3.2px var(--mono)">PEAK HOUR</text>
-        ${[['12a',50,1.5],['6a',99,51],['12p',50,100],['6p',1,51]].map(([t,x,y]) => `<text x="${x}" y="${y}" text-anchor="middle" fill="#F3EEE3" opacity=".55" style="font:500 3px var(--mono)">${t}</text>`).join('')}
+        <text x="50" y="47" text-anchor="middle" fill="#F3EEE3" style="font:800 7px var(--display)">${esc(NL ? ph + ':00' : (D.clock?.peakLabel || ''))}</text>
+        <text x="50" y="56" text-anchor="middle" fill="#F3EEE3" opacity=".7" style="font:500 3.2px var(--mono)">${t('PEAK HOUR', 'PIEKUUR')}</text>
+        ${(NL ? [['0u',50,1.5],['6u',99,51],['12u',50,100],['18u',1,51]] : [['12a',50,1.5],['6a',99,51],['12p',50,100],['6p',1,51]]).map(([t,x,y]) => `<text x="${x}" y="${y}" text-anchor="middle" fill="#F3EEE3" opacity=".55" style="font:500 3px var(--mono)">${t}</text>`).join('')}
       </svg>
       <div class="spacer"></div>
-      ${topDay ? `<div class="h3 a" style="--d:1.8s">Your busiest day of the week: ${topDay}.</div>` : ''}
+      ${topDay ? `<div class="h3 a" style="--d:1.8s">${t('Your busiest day of the week:', 'Je drukste dag van de week:')} ${topDay}.</div>` : ''}
     </div>` });
 }
 
 // 16. Biggest day
 if (D.biggestDay) {
   const b = D.biggestDay, ls = D.longestSession;
-  const lsTxt = ls && ls.minutes >= 30 ? (ls.minutes >= 120 ? `${Math.floor(ls.minutes/60)} hours ${ls.minutes % 60} minutes` : `${ls.minutes} minutes`) : null;
+  const lsTxt = ls && ls.minutes >= 30 ? (ls.minutes >= 120 ? t(`${Math.floor(ls.minutes/60)} hours ${ls.minutes % 60} minutes`, `${Math.floor(ls.minutes/60)} uur en ${ls.minutes % 60} minuten`) : t(`${ls.minutes} minutes`, `${ls.minutes} minuten`)) : null;
   add({ id: 'bigday', theme: 'orange', dur: 8500, energy: 3, html: () => `
     ${shapes([{k:'circle',x:70,y:58,w:44,c:'#161412',t:20}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">Your biggest day</div>
-      <div class="h1 a mt1" style="--d:.2s">${dateLong(b.date)} was a big one.</div>
+      <div class="kicker a" style="--d:.1s">${t('Your biggest day', 'Je grootste dag')}</div>
+      <div class="h1 a mt1" style="--d:.2s">${dateLong(b.date)} ${t('was a big one.', 'was een topdag.')}</div>
       <div class="tiles mt3">
         <div class="tile pop" style="--d:.7s;background:#161412;color:#FFF6EA"><b data-count="${b.prompts}">0</b><span>prompts</span></div>
-        <div class="tile pop" style="--d:.85s;background:#FFF6EA;color:#161412"><b>${fmt(b.sessions)}</b><span>${sessWord}</span></div>
-        ${b.claudeHours ? `<div class="tile pop" style="--d:1s;background:#FFF6EA;color:#161412"><b>${b.claudeHours}</b><span>hours of Claude work${b.hours && b.claudeHours > b.hours * 1.2 ? ' in ' + b.hours + ' real hours' : ''}</span></div>` : ''}
-        <div class="tile pop" style="--d:1.15s;background:#161412;color:#FFF6EA"><b>${DAYS[dt(b.date).getDay()].slice(0,3)}</b><span>${DAYS[dt(b.date).getDay()]}, ${dateLong(b.date)}</span></div>
+        ${b.sessions ? `<div class="tile pop" style="--d:.85s;background:#FFF6EA;color:#161412"><b>${fmt(b.sessions)}</b><span>${b.sessions === 1 && sessWord !== 'chats' ? t('session', 'sessie') : sessWord}</span></div>` : ''}
+        ${b.claudeHours ? `<div class="tile pop" style="--d:1s;background:#FFF6EA;color:#161412"><b>${dec(b.claudeHours)}</b><span>${t('hours of Claude work', 'uur werk van Claude')}${b.hours && b.claudeHours > b.hours * 1.2 ? t(' in ' + b.hours + ' real hours', ' in ' + dec(b.hours) + ' echte uren') : ''}</span></div>` : ''}
+        <div class="tile pop" style="--d:1.15s;background:#161412;color:#FFF6EA"><b>${NL ? DAY2[dt(b.date).getDay()] : DAYS[dt(b.date).getDay()].slice(0,3)}</b><span>${DAYS[dt(b.date).getDay()]}${NL ? ' ' : ', '}${dateLong(b.date)}</span></div>
       </div>
       <div class="spacer"></div>
-      ${lsTxt ? `<div class="h3 a" style="--d:1.8s">Your longest session ran ${lsTxt}${ls.project ? ' in ' + esc(ls.project) : ''}.</div>` : ''}
+      ${lsTxt ? `<div class="h3 a" style="--d:1.8s">${t('Your longest session ran', 'Je langste sessie duurde')} ${lsTxt}${ls.project ? ' in ' + esc(projName(ls.project)) : ''}.</div>` : ''}
     </div>` });
 }
 
@@ -578,17 +656,17 @@ if (D.biggestDay) {
 {
   const r = D.receipts || {};
   const all = [
-    { v: r.absolutelyRight, l: 'times Claude said "You\'re absolutely right"', q: r.absolutelyRight ? (r.absolutelyRight > 50 ? 'It meant it every time.' : 'Claude has been working on it.') : 'Zero. Claude grew up this year.', force: true },
-    { v: r.please, l: 'times you said please', q: r.please ? 'Claude noticed.' : 'Not once. Bold.', force: true },
-    { v: r.interrupts, l: 'times you hit Esc mid-answer', q: 'You know what you want.', force: true },
-    { v: r.thanks, l: 'times you said thank you', q: 'Manners never go out of style.' },
-    { v: r.pushback, l: 'times you told Claude it was wrong', q: 'Keeping it honest.' },
-    { v: r.wow, l: 'times Claude got a "wow" or "perfect"', q: 'Those were good days.' },
-    { v: r.swears, l: 'times you swore at Claude', q: 'It happens to the best of us.' },
-    { v: T.commits, l: 'commits Claude helped you ship', q: 'Out the door.' },
-    { v: T.subagents, l: 'subagents you put to work', q: 'Your own little team.' },
-    { v: T.linesWritten, l: 'lines of code and text Claude wrote', q: 'Line by line.' },
-    { v: r.allCaps, l: 'prompts typed in ALL CAPS', q: 'WE HEARD YOU.' },
+    { v: r.absolutelyRight, l: t('times Claude said "You\'re absolutely right"', 'keer zei Claude "Je hebt helemaal gelijk"'), q: r.absolutelyRight ? (r.absolutelyRight > 50 ? t('It meant it every time.', 'En het meende het elke keer.') : t('Claude has been working on it.', 'Claude werkt eraan.')) : t('Zero. Claude grew up this year.', 'Nul. Claude is volwassen geworden.'), force: true },
+    { v: r.please, l: t('times you said please', 'keer zei je alsjeblieft'), q: r.please ? t('Claude noticed.', 'Claude merkte het.') : t('Not once. Bold.', 'Niet één keer. Gedurfd.'), force: true },
+    { v: r.interrupts, l: t('times you hit Esc mid-answer', 'keer drukte je op Esc midden in een antwoord'), q: t('You know what you want.', 'Jij weet wat je wilt.'), force: true },
+    { v: r.thanks, l: t('times you said thank you', 'keer zei je dankjewel'), q: t('Manners never go out of style.', 'Beleefdheid raakt nooit uit de mode.') },
+    { v: r.pushback, l: t('times you told Claude it was wrong', 'keer zei je dat Claude het mis had'), q: t('Keeping it honest.', 'Zo blijft het eerlijk.') },
+    { v: r.wow, l: t('times Claude got a "wow" or "perfect"', 'keer kreeg Claude een "wauw" of "perfect"'), q: t('Those were good days.', 'Dat waren goede dagen.') },
+    { v: r.swears, l: t('times you swore at Claude', 'keer vloekte je tegen Claude'), q: t('It happens to the best of us.', 'Het overkomt de besten.') },
+    { v: T.commits, l: t('commits Claude helped you ship', 'commits die Claude hielp afleveren'), q: t('Out the door.', 'De deur uit.') },
+    { v: T.subagents, l: t('subagents you put to work', 'subagents die je aan het werk zette'), q: t('Your own little team.', 'Je eigen kleine team.') },
+    { v: T.linesWritten, l: t('lines of code and text Claude wrote', 'regels code en tekst die Claude schreef'), q: t('Line by line.', 'Regel voor regel.') },
+    { v: r.allCaps, l: t('prompts typed in ALL CAPS', 'prompts in HOOFDLETTERS'), q: t('WE HEARD YOU.', 'WE HOORDEN JE.') },
   ];
   const forced = all.filter(x => x.force);
   const extra = all.filter(x => !x.force && x.v > 0).sort((a, b) => (b.v > 999 ? 0 : b.v) - (a.v > 999 ? 0 : a.v)).slice(0, 3);
@@ -596,8 +674,8 @@ if (D.biggestDay) {
   const tc = [['#161412','#C8F43A'],['#FFF6EA','#161412'],['#E2653A','#161412'],['#FF7AB8','#161412'],['#161412','#FFF6EA'],['#55C6F5','#161412']];
   add({ id: 'receipts', theme: 'violet', dur: 10000, energy: 3, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">The receipts</div>
-      <div class="h2 a mt1" style="--d:.2s">We counted the little things too.</div>
+      <div class="kicker a" style="--d:.1s">${t('The receipts', 'De bonnetjes')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t('We counted the little things too.', 'We telden ook de kleine dingen.')}</div>
       <div class="tiles mt2" style="flex:1;grid-auto-rows:1fr">${tiles.map((t, i) => `<div class="tile pop" style="--d:${.5 + i*.22}s;background:${tc[i][0]};color:${tc[i][1]};min-height:0"><b data-count="${t.v || 0}" style="font-size:${(t.v||0) > 99999 ? 7.4 : 9.5}cqw">0</b><span>${esc(t.l)}</span><em>${esc(t.q)}</em></div>`).join('')}</div>
     </div>` });
 }
@@ -607,12 +685,12 @@ if ((D.value?.usd || 0) > 0) {
   add({ id: 'value', theme: 'ink', dur: 9000, energy: 4, cue: 'impact', html: () => `
     ${shapes([{k:'star',x:58,y:54,w:46,c:'#FFC53D',t:30,r:180,o:.9},{k:'circle',x:-14,y:60,w:30,c:'#E2653A'}])}
     <div class="content">
-      <div class="kicker a" style="--d:.1s">The bill you didn't pay</div>
-      <div class="h2 a mt1" style="--d:.2s">At API prices, your year with Claude was worth</div>
+      <div class="kicker a" style="--d:.1s">${t("The bill you didn't pay", 'De rekening die je niet betaalde')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t('At API prices, your year with Claude was worth', 'Tegen API-prijzen was jouw jaar met Claude dit waard:')}</div>
       <div class="big a" style="--d:.5s;color:#FFC53D;font-size:${D.value.usd >= 100000 ? 19 : 23}cqw;margin-top:3cqw">$<span data-count="${D.value.usd}">0</span></div>
-      <div class="h3 a mt2" style="--d:1.3s">That's about $${fmt(D.value.perActiveDay)} for every day you showed up, across ${short(T.tokens)} tokens.</div>
+      <div class="h3 a mt2" style="--d:1.3s">${t(`That's about $${fmt(D.value.perActiveDay)} for every day you showed up, across ${short(T.tokens)} tokens.`, `Dat is ongeveer $${fmt(D.value.perActiveDay)} voor elke dag dat je er was, over ${short(T.tokens)} tokens.`)}</div>
       <div class="spacer"></div>
-      <div class="foot a" style="--d:1.8s">Estimate: your token counts times Anthropic's list prices per model. If you're on a subscription, this is not what you paid.</div>
+      <div class="foot a" style="--d:1.8s">${t("Estimate: your token counts times Anthropic's list prices per model. If you're on a subscription, this is not what you paid.", 'Schatting: jouw aantal tokens keer de lijstprijzen van Anthropic per model. Heb je een abonnement, dan is dit niet wat je betaalde.')}</div>
     </div>` });
 }
 
@@ -621,50 +699,51 @@ if (D.value?.topPct != null) {
   const tp = D.value.topPct; const lit = Math.max(1, Math.round(tp * 10));
   add({ id: 'toppct', theme: 'violet', dur: 9000, energy: 4, html: () => `
     <div class="content">
-      <div class="kicker a" style="--d:.1s">How you stack up</div>
-      <div class="h2 a mt1" style="--d:.2s">You're in the</div>
-      <div class="big pop" style="--d:.4s;color:#C8F43A;font-size:30cqw">top ${tp}%</div>
-      <div class="h2 a" style="--d:.7s">of Claude Code users.</div>
+      <div class="kicker a" style="--d:.1s">${t('How you stack up', 'Waar je staat')}</div>
+      <div class="h2 a mt1" style="--d:.2s">${t("You're in the", 'Je hoort bij de')}</div>
+      <div class="big pop" style="--d:.4s;color:#C8F43A;font-size:30cqw">top ${dec(tp)}%</div>
+      <div class="h2 a" style="--d:.7s">${t('of Claude Code users.', 'van alle gebruikers van Claude Code.')}</div>
       <div class="dots mt3 a" style="--d:1s">${Array.from({ length: 1000 }, (_, i) => `<i class="${i < lit ? 'me' : ''}"></i>`).reverse().join('')}</div>
       <div class="spacer"></div>
-      <div class="foot a" style="--d:1.6s">Estimated from your daily usage against Anthropic's published Claude Code benchmark (about $13 a day on average, under $30 for 90% of users). Each dot is 1 in 1,000.</div>
+      <div class="foot a" style="--d:1.6s">${t("Estimated from your daily usage against Anthropic's published Claude Code benchmark (about $13 a day on average, under $30 for 90% of users). Each dot is 1 in 1,000.", "Geschat uit je dagelijkse gebruik tegenover de cijfers die Anthropic over Claude Code publiceerde (gemiddeld zo'n $13 per dag, onder de $30 voor 90% van de gebruikers). Elke stip is 1 op de 1.000.")}</div>
     </div>` });
 }
 
 // 20-21. Personality
 {
-  const p = D.personality || {};
+  const p = PERS;
   add({ id: 'persona-tease', theme: 'night', dur: 4200, energy: 2, cue: 'riser', html: () => `
     ${shapes([{k:'flower',x:-20,y:56,w:80,c:'#6C4BFF',t:10,o:.7},{k:'flower',x:46,y:-10,w:70,c:'#FF7AB8',t:12,o:.6}])}
     <div class="content" style="justify-content:center">
-      <div class="h2 a" style="--d:.1s">One more thing.</div>
-      <div class="h1 a mt2" style="--d:1.1s">We figured out your Claude personality.</div>
+      <div class="h2 a" style="--d:.1s">${t('One more thing.', 'Nog één ding.')}</div>
+      <div class="h1 a mt2" style="--d:1.1s">${t('We figured out your Claude personality.', 'We weten welk Claude-type jij bent.')}</div>
     </div>` });
   const c1 = p.colors?.[0] || '#6C4BFF', c2 = p.colors?.[1] || '#FF7AB8';
   add({ id: 'persona', theme: 'ink', dur: 11000, energy: 4, cue: 'impact', bg: c1, html: () => `
     <div class="aura"><i style="width:90cqw;height:90cqw;left:-20cqw;top:-10cqw;background:${c1}"></i><i style="width:80cqw;height:80cqw;right:-25cqw;top:40cqh;background:${c2};animation-delay:-3s"></i><i style="width:60cqw;height:60cqw;left:10cqw;bottom:-20cqw;background:#161412;opacity:.6;animation-delay:-6s"></i></div>
     <div class="content" style="color:#fff;text-shadow:0 .4cqw 2cqw rgba(0,0,0,.25)">
-      <div class="kicker a" style="--d:.1s">Your Claude personality</div>
-      <div class="h1 pop mt1" style="--d:.3s;font-size:15cqw">${esc(p.name || 'The Builder')}</div>
+      <div class="kicker a" style="--d:.1s">${t('Your Claude personality', 'Jouw Claude-type')}</div>
+      <div class="h1 pop mt1" style="--d:.3s;font-size:${nameSize(p.name || 'The Builder')}cqw">${esc(p.name || 'The Builder')}</div>
       <div class="h3 a mt2" style="--d:.8s">${esc(p.tagline || '')}</div>
       <div class="code mt3">${(p.legend || []).map((l, i) => `<div class="pop" style="--d:${1.2 + i*.15}s"><b>${l.letter}</b><small>${esc(l.word)}</small></div>`).join('')}</div>
       <div class="body a mt3" style="--d:1.9s">${esc(p.desc || '')}</div>
       <div class="spacer"></div>
-      ${(p.traits || []).length ? `<div class="traits">${p.traits.slice(0, 4).map((t, i) => `<div class="trait a" style="--d:${2.1 + i*.15}s"><span>${esc(t.label)}</span><span class="tm"><i style="width:${Math.round(Math.max(.04, Math.min(1, t.value || 0)) * 100)}%"></i></span><span>${Math.round(Math.min(1, t.value || 0) * 100)}%</span></div>`).join('')}</div>` : ''}
-      ${p.runnerUp ? `<div class="small a mt2" style="--d:2.8s;opacity:.9">Runner-up: ${esc(p.runnerUp)}</div>` : ''}
+      ${(p.traits || []).length ? `<div class="traits">${p.traits.slice(0, 4).map((t, i) => `<div class="trait a" style="--d:${2.1 + i*.15}s"><span>${esc(traitLabel(t.label))}</span><span class="tm"><i style="width:${Math.round(Math.max(.04, Math.min(1, t.value || 0)) * 100)}%"></i></span><span>${Math.round(Math.min(1, t.value || 0) * 100)}%</span></div>`).join('')}</div>` : ''}
+      ${p.runnerUp ? `<div class="small a mt2" style="--d:2.8s;opacity:.9">${t('Runner-up:', 'Op de tweede plaats:')} ${esc(p.runnerUp)}</div>` : ''}
     </div>` });
 }
 
 // 22. Summary share card
 add({ id: 'summary', theme: 'ink', dur: 0, energy: 1, html: () => `
   <div class="content">
-    <div class="kicker a" style="--d:.1s;text-align:center">Your ${YEAR} Claude Wrapped</div>
+    <div class="kicker a" style="--d:.1s;text-align:center">${t(`Your ${YEAR} Claude Wrapped`, `Jouw Claude Wrapped ${YEAR}`)}</div>
     <img class="cardimg mt1 pop" style="--d:.2s" id="cardImg" alt="Your Claude Wrapped summary card">
     <div class="swatches" id="swatches"></div>
-    <div class="actions"><button id="saveBtn">Save image</button><button class="ghost" id="shareBtn">Share</button><button class="ghost" id="replayBtn">Replay</button></div>
-    ${D.coverage?.partial ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">Your ${CH ? 'Claude Code ' : ''}history starts ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}. Claude Code clears old sessions after 30 days by default. Set "cleanupPeriodDays": 400 in ~/.claude/settings.json for a full Wrapped next year.</div>` : ''}
-    <div class="presented">Presented by <img src="${LOGO_DARK}" alt="AIS"></div>
-    <div class="unofficial">An unofficial fan project. Not affiliated with Anthropic or Spotify.</div>
+    <div class="actions"><button id="saveBtn">${t('Save image', 'Bewaar')}</button><button class="ghost" id="shareBtn">${t('Share', 'Deel')}</button><button class="ghost" id="replayBtn">${t('Replay', 'Opnieuw')}</button></div>
+    ${D.coverage?.partial ? `<div class="foot" style="text-align:center;margin-top:2.4cqw">${t(`Your ${CH ? 'Claude Code ' : ''}history starts ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}.`, `Je ${CH ? 'Claude Code-' : ''}geschiedenis begint op ${dateLong(D.coverage.codeFirstDay || D.coverage.firstDay)}.`)}</div>` : ''}
+    <div class="presented">${t('Made with', 'Gemaakt met')} <img src="${LOGO_DARK}" alt="Beterzo"></div>
+    <div class="makeyours">${t('Make yours:', 'Maak die van jou:')} ${SITE}</div>
+    <div class="unofficial">${t('An unofficial fan project. Not affiliated with Anthropic or Spotify. Based on claude-wrapped by Nate Herk.', 'Een onofficieel fanproject. Niet verbonden aan Anthropic of Spotify. Gebaseerd op claude-wrapped van Nate Herk.')}</div>
   </div>`,
   enter(el) { Card.mount(el); } });
 
@@ -692,36 +771,36 @@ const Card = (() => {
     x.fillStyle = th.ac; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 70 + 16 * Math.sin(a * 6); x.lineTo(980 + r * Math.cos(a), 170 + r * Math.sin(a)); } x.fill();
     // header
     x.fillStyle = th.fg; x.font = M(700, 30); x.fillText(`CLAUDE WRAPPED ${YEAR}`, 80, 120);
-    const nm = firstName ? `${firstName}'s year` : 'My year'; x.font = F(800, 96); x.fillText(ell(nm, 720), 80, 230);
-    x.font = F(800, 96); x.fillText('with Claude', 80, 322);
+    const nm = firstName ? t(`${firstName}'s year`, `Het jaar van ${firstName}`) : t('My year', 'Mijn jaar'); x.font = F(800, fit(nm, 650, 96, 56)); x.fillText(ell(nm, 650), 80, 230);
+    x.font = F(800, 96); x.fillText(t('with Claude', 'met Claude'), 80, 322);
     // personality panel
-    const p = D.personality || {};
+    const p = PERS;
     x.fillStyle = th.panel; roundRect(x, 70, 380, 940, 330, 44); x.fill();
-    x.fillStyle = th.pfg; x.font = M(700, 26); x.fillText('MY CLAUDE PERSONALITY', 120, 450);
+    x.fillStyle = th.pfg; x.font = M(700, 26); x.fillText(t('MY CLAUDE PERSONALITY', 'MIJN CLAUDE-TYPE'), 120, 450);
     const ps = fit(p.name || 'The Builder', 840, 120, 60); x.font = F(800, ps); x.fillText(p.name || 'The Builder', 120, 450 + ps + 10);
     { const lg = (p.legend || []).map(l => `${l.letter} ${l.word}`).join('  ·  '); let fs = 34; x.font = M(700, fs); while (fs > 18 && x.measureText(lg).width > 840) { fs -= 1; x.font = M(700, fs); } x.fillText(lg, 120, 668); }
     // two columns
     const colY = 790; const col = (title, items, cx) => { x.fillStyle = th.fg; x.font = M(700, 26); x.fillText(title, cx, colY);
       items.slice(0, 3).forEach((it, i) => { x.font = F(800, 46); x.fillText(`${i + 1}`, cx, colY + 80 + i * 74); x.font = F(700, 44); x.fillText(ell(it, 400), cx + 46, colY + 80 + i * 74); }); };
-    const genres = (D.useCases || []).filter(u => u.name !== 'Everything else').map(u => u.name);
-    if ((D.models || []).length) col('TOP MODELS', D.models.map(m => m.name), 80); else col('TOP GENRES', genres, 80);
+    const genres = (D.useCases || []).filter(u => u.name !== 'Everything else').map(u => genre(u.name));
+    if ((D.models || []).length) col(t('TOP MODELS', 'TOPMODELLEN'), D.models.map(m => m.name), 80); else col(t('TOP GENRES', 'TOPGENRES'), genres, 80);
     const sk = (D.skills || []).length ? D.skills.map(s => '/' + s.name) : (D.slash || []).length ? D.slash.map(s => '/' + s.name) : (D.tools || []).map(t => t.name);
-    if (sk.length) col((D.skills || []).length || (D.slash || []).length ? 'TOP SKILLS' : 'TOP TOOLS', sk, 560);
-    else if (CH) col('IN THE CLAUDE APP', [plural(CH.conversations, 'chat'), plural(CH.artifacts, 'artifact'), plural(CH.projects, 'project')], 560);
+    if (sk.length) col((D.skills || []).length || (D.slash || []).length ? t('TOP SKILLS', 'TOPSKILLS') : t('TOP TOOLS', 'TOPTOOLS'), sk, 560);
+    else if (CH) col(t('IN THE CLAUDE APP', 'IN DE CLAUDE-APP'), [pl(CH.conversations, 'chat', 'chats'), pl(CH.artifacts, 'artifact', 'artifacts'), pl(CH.projects, 'project', t('projects', 'projecten'))], 560);
     // stats grid
-    const stats = [[fmt(timeN), timeU + ' with Claude'], [fmt(T.prompts), 'prompts sent'], [fmt(T.activeDays), 'days active'],
-      D.value?.topPct != null ? [`Top ${D.value.topPct}%`, 'of Claude Code users'] : T.tokens ? [short(T.tokens), 'tokens'] : [fmt(T.chats || T.sessions), CH ? 'chats' : 'sessions']];
+    const stats = [[fmt(timeN), timeU + t(' with Claude', ' met Claude')], [fmt(T.prompts), t('prompts sent', 'prompts gestuurd')], [fmt(T.activeDays), t('days active', T.activeDays === 1 ? 'dag actief' : 'dagen actief')],
+      D.value?.topPct != null ? [`Top ${dec(D.value.topPct)}%`, t('of Claude Code users', 'van alle gebruikers')] : T.tokens ? [short(T.tokens, true), 'tokens'] : [fmt(T.chats || T.sessions), CH ? 'chats' : t('sessions', 'sessies')]];
     stats.forEach(([v, l], i) => { const sx = 80 + (i % 2) * 480, sy = 1140 + Math.floor(i / 2) * 230;
       x.fillStyle = th.fg; x.globalAlpha = .12; roundRect(x, sx - 10, sy - 10, 450, 200, 30); x.fill(); x.globalAlpha = 1;
       const vs = fit(v, 400, 92, 44); x.font = F(800, vs); x.fillText(v, sx + 24, sy + 100); x.font = M(700, 26); x.fillText(l.toUpperCase(), sx + 24, sy + 160); });
     // top genre line
     const g = (D.useCases || []).find(u => u.name !== 'Everything else');
-    x.fillStyle = th.fg; x.font = M(700, 26); x.fillText('TOP GENRE', 80, 1655); x.font = F(800, 52); x.fillText(ell(g ? g.name : 'Building', 920), 80, 1718);
-    // footer: presented by AIS
+    x.fillStyle = th.fg; x.font = M(700, 26); x.fillText(t('TOP GENRE', 'TOPGENRE'), 80, 1655); x.font = F(800, 52); x.fillText(ell(g ? genre(g.name) : t('Building', 'Bouwen'), 920), 80, 1718);
+    // footer: made with Beterzo
     x.globalAlpha = .25; x.fillRect(80, 1770, 920, 3); x.globalAlpha = 1;
-    x.font = M(700, 24); x.fillText('PRESENTED BY', 80, 1846);
-    const logo = th.logo === 'dark' ? imgs.dark : imgs.light; if (logo) { const h = 62, w = logo.width * h / logo.height; x.drawImage(logo, 300, 1802, w, h); }
-    x.textAlign = 'right'; x.font = M(700, 24); x.fillText('/claude-wrapped', 1000, 1846); x.textAlign = 'left';
+    const made = t('MADE WITH', 'GEMAAKT MET'); x.font = M(700, 24); x.fillText(made, 80, 1846);
+    const logo = th.logo === 'dark' ? imgs.dark : imgs.light; if (logo) { const h = 66, w = logo.width * h / logo.height; x.drawImage(logo, 80 + x.measureText(made).width + 22, 1803, w, h); }
+    x.textAlign = 'right'; x.font = M(700, 24); x.fillText(SITE, 1000, 1846); x.textAlign = 'left';
     return c;
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -733,7 +812,7 @@ const Card = (() => {
       sw.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); theme = +b.dataset.i; sw.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(el); Music.tap(); });
       el.querySelector('#saveBtn').onclick = e => { e.stopPropagation(); if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `claude-wrapped-${YEAR}.png`; a.click(); };
       el.querySelector('#shareBtn').onclick = async e => { e.stopPropagation(); if (!blob) return; const file = new File([blob], `claude-wrapped-${YEAR}.png`, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `My ${YEAR} Claude Wrapped`, text: `My ${YEAR} Claude Wrapped. Make yours with /claude-wrapped` }); } catch {} }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: t(`My ${YEAR} Claude Wrapped`, `Mijn Claude Wrapped ${YEAR}`), text: t(`My ${YEAR} Claude Wrapped. Make yours at ${SITE}`, `Mijn Claude Wrapped ${YEAR}. Maak die van jou op ${SITE}`) }); } catch {} }
         else { el.querySelector('#saveBtn').click(); } };
       el.querySelector('#replayBtn').onclick = e => { e.stopPropagation(); Player.go(1); };
       render(el);
@@ -815,6 +894,9 @@ const Player = (() => {
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) Music.suspend(); else if (!paused) Music.resume(); });
 
+  $('#pausedTxt').textContent = t('PAUSED', 'PAUZE');
+  $('#navPrev').setAttribute('aria-label', t('Previous', 'Vorige')); $('#navNext').setAttribute('aria-label', t('Next', 'Volgende'));
+  $('#btnPause').setAttribute('aria-label', t('Pause', 'Pauze')); $('#btnSound').setAttribute('aria-label', t('Sound', 'Geluid'));
   show(0);
   document.getElementById('startBtn').onclick = e => { e.stopPropagation(); begin(); };
   raf = requestAnimationFrame(loop);

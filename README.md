@@ -1,98 +1,131 @@
 # Claude Wrapped
 
-Your year with Claude, told like Spotify Wrapped. Type `/claude-wrapped` in Claude Code, and it turns the history already on your computer into a story: your hours, top model, most-played skills, your biggest day, the receipts, and your Claude personality, with its own music and a share card at the end.
+Jouw jaar met Claude, verteld zoals Spotify Wrapped dat doet. Je typt `/claude-wrapped` in Claude Code en de geschiedenis die al op je computer staat wordt een verhaal: je uren, je topmodel, je meest gebruikte skills, je drukste dag, hoe vaak je "dankjewel" zei en welk Claude-type je bent. Met eigen muziek, een deelkaart en een video die je zo kunt posten.
 
-Presented by AIS. An unofficial fan project, not affiliated with Anthropic or Spotify.
+Gemaakt door [Beterzo](https://beterzo.tech), op basis van [claude-wrapped van Nate Herk](https://github.com/nateherkai/claude-wrapped). Een onofficieel fanproject, niet verbonden aan Anthropic of Spotify.
 
-![Claude Wrapped slides: cover, hours, top model, receipts, personality, and the share card](docs/hero.jpg)
+![Zes slides uit Claude Wrapped, gemaakt met verzonnen gegevens](docs/voorbeeld.jpg)
 
-## What you'll get
+## Wat je krijgt
 
-Up to 23 full-screen slides you tap through like a story, with a soundtrack that builds as the reveals get bigger. These screenshots use sample data from a made-up user, so yours will show your own numbers.
+- **Een pagina** met tot 23 slides waar je doorheen tikt, met muziek die meegroeit.
+- **Een deelkaart** van 1080 bij 1920 in vier kleuren. Daar staan nooit prompts of projectnamen op.
+- **Een video** van het hele verhaal, 1080 bij 1920 met geluid. Klaar voor LinkedIn, Instagram of TikTok.
 
-| | | | |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/cover.jpg" width="180" alt="Cover slide"> | <img src="docs/first-prompt.jpg" width="180" alt="Your first prompt of the year"> | <img src="docs/days.jpg" width="180" alt="Days active as twelve calendars"> | <img src="docs/hours.jpg" width="180" alt="Hours with Claude"> |
-| Cover | First prompt | Days active | Hours (after a quiz) |
-| <img src="docs/top-model.jpg" width="180" alt="Top model reveal"> | <img src="docs/skills.jpg" width="180" alt="Most-played skills"> | <img src="docs/receipts.jpg" width="180" alt="The receipts"> | <img src="docs/personality.jpg" width="180" alt="Claude personality"> |
-| Top model | Top skills | The receipts | Your personality |
+Alles is in het Nederlands. Ook je Nederlandse prompts tellen mee: "alsjeblieft", "dankjewel" en "dat klopt niet" worden net zo goed geteld als de Engelse.
 
-Along the way it also covers your top projects, Claude's toolbox, your genres, languages, your Claude clock, your biggest day, what your year would have cost at API prices, and roughly where you rank.
+## Installeren
 
-At the end you get a 1080x1920 share card in four colors. It leaves out your prompts and project names, so it's safe to post.
+Je hebt [Claude Code](https://claude.com/claude-code) nodig. Dat is het tabblad Code in de Claude-app op je computer, of Claude in je terminal.
 
-| | | | |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/card-1.jpg" width="180" alt="Share card, orange"> | <img src="docs/card-2.jpg" width="180" alt="Share card, purple"> | <img src="docs/card-3.jpg" width="180" alt="Share card, dark"> | <img src="docs/card-4.jpg" width="180" alt="Share card, pink"> |
-
-## Install
-
-You need [Claude Code](https://claude.com/claude-code) and Node 18 or newer (`node --version`; get it at [nodejs.org](https://nodejs.org)).
-
-**Easiest:** open Claude Code and paste this:
+Open Claude Code en plak deze regel:
 
 ```
-Install the skill from https://github.com/nateherkai/claude-wrapped into my ~/.claude/skills/claude-wrapped folder
+Installeer de skill van https://github.com/beterzo/claude-wrapped in de map ~/.claude/skills/claude-wrapped (met git clone, of download de zip als ik geen git heb), lees daarna de SKILL.md in die map en maak meteen mijn Claude Wrapped.
 ```
 
-**Or do it yourself:**
+Claude haalt de skill op, checkt of alles er is en maakt je Wrapped. Ontbreekt er iets op je computer, dan vraagt Claude eerst of het dat mag installeren.
 
-Mac or Linux:
+Liever zelf doen?
+
+Mac of Linux:
 
 ```bash
-git clone https://github.com/nateherkai/claude-wrapped ~/.claude/skills/claude-wrapped
+git clone https://github.com/beterzo/claude-wrapped ~/.claude/skills/claude-wrapped
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/nateherkai/claude-wrapped "$env:USERPROFILE\.claude\skills\claude-wrapped"
+git clone https://github.com/beterzo/claude-wrapped "$env:USERPROFILE\.claude\skills\claude-wrapped"
 ```
 
-## Run
+## Gebruiken
 
-Start a new Claude Code chat and type:
+Start een nieuwe chat in Claude Code en typ:
 
 ```
 /claude-wrapped
 ```
 
-Claude scans your history, builds the page, and opens it in your browser. Turn the sound on and tap through. At the end, pick a color and save your card.
+Claude leest je geschiedenis, maakt de pagina en opent die in je browser. Zet je geluid aan en tik door. Daarna vraagt Claude of je projectnamen wilt verbergen en of je er een video van wilt.
 
-You can also run it without Claude:
+Het kan ook zonder Claude:
 
 ```bash
 node ~/.claude/skills/claude-wrapped/scripts/wrapped.mjs
+node ~/.claude/skills/claude-wrapped/scripts/video.mjs
 ```
 
-Options: `--year 2025`, `--name Alex`, `--chat <export zip>`, `--out <folder>`, `--no-open`.
+De pagina en de video staan in `~/claude-wrapped/`.
 
-The page is saved to `~/claude-wrapped/claude-wrapped-<year>.html`. It's one file, so you can open it again any time.
+## Opties
 
-## Use the Claude app too?
+| Optie | Wat het doet |
+|---|---|
+| `--name Sanne` | De naam op de omslag en de deelkaart |
+| `--year 2025` | Een eerder jaar, als je geschiedenis zo ver teruggaat |
+| `--hide-projects` | Projectnamen worden Project 1, Project 2 enzovoort |
+| `--rename "klant-x=Klant A"` | Vervangt één projectnaam. Mag je vaker meegeven |
+| `--hide-prompt` | Laat de slide met je eerste prompt weg |
+| `--chat <export.zip>` | Neemt je chats uit de Claude-app mee |
+| `--lang en` | Maakt alles in het Engels |
+| `--out <map>` | Een andere map dan `~/claude-wrapped/` |
+| `--no-open` | Opent de browser niet |
 
-Your Claude Code history is on your computer, but your Claude app chats live on claude.ai. To add them:
+Voor de video: `--fps 60` (vloeiender, duurt twee keer zo lang) en `--out <bestand.mp4>`.
 
-1. On claude.ai or Claude Desktop, go to Settings > Privacy and click "Export data". It can't be done from the phone apps.
-2. Anthropic emails you a download link. Download the zip right away, because the link expires after 24 hours.
-3. Run `/claude-wrapped` and tell Claude where the zip is, for example "use my export at ~/Downloads/data-2026-12-01.zip".
+## Wat blijft er op je computer?
 
-You don't need to unzip it. On Team and Enterprise plans an owner may need to allow exports first. If you only use the Claude app, you still run this from Claude Code.
+Alles. Het script leest alleen de bestanden van Claude Code in `~/.claude/` en schrijft een pagina in `~/claude-wrapped/`. De pagina is één bestand met de fonts erin en haalt niets van internet. Er gaat niets naar Beterzo, Anthropic of iemand anders.
 
-The export format isn't published, so if your export reads as zero chats, the script prints what it found. Please open an issue with that output (not your chats).
+Goed om te weten voordat je deelt: de pagina en de video laten je eerste prompt van het jaar en de namen van je projectmappen zien. Staan daar klantnamen in, gebruik dan `--hide-projects` of `--rename`. Een verborgen naam staat daarna nergens meer in de bestanden. De deelkaart is altijd veilig.
 
-## Privacy
+## De video
 
-Everything runs on your computer and nothing is uploaded. The page shows your first prompt of the year, your project folder names, and your longest chat's title. The share card leaves all of those out, so it's safe to post.
+De video is een extraatje. De pagina werkt zonder.
 
-## Want a full year next time?
+Wat het vraagt:
 
-Claude Code deletes sessions older than 30 days by default. To keep a whole year, add this to `~/.claude/settings.json`:
+- Chrome of Edge op je computer. Het script gebruikt de browser die je al hebt.
+- Een paar minuten geduld. Het script speelt het verhaal af in een verborgen browser en neemt het beeld voor beeld op. Je kunt gewoon doorwerken.
+- De eerste keer haalt het script een of twee hulpjes op van npm, in de map van de skill: `playwright-core`, en `ffmpeg-static` als je nog geen ffmpeg hebt. Dat is de enige stap waarbij iets van internet komt.
+
+## Gebruik je ook de Claude-app?
+
+Je sessies in Claude Code staan op je computer, je chats in de Claude-app staan bij claude.ai. Zo neem je die mee:
+
+1. Ga op claude.ai of in Claude Desktop naar Instellingen, Privacy en klik op Gegevens exporteren. Vanuit de telefoon-app kan dit niet.
+2. Anthropic mailt je een downloadlink. Download de zip meteen, de link werkt 24 uur.
+3. Typ `/claude-wrapped` en zeg waar de zip staat.
+
+Uitpakken hoeft niet. Gebruik je alleen de Claude-app, dan draai je dit nog steeds vanuit Claude Code.
+
+## Volgend jaar een heel jaar?
+
+Claude Code wist sessies standaard na 30 dagen. Je uren tellen dan pas vanaf je oudste bewaarde sessie, en dat staat ook op de slide. Wil je volgend jaar het hele jaar terugzien, zet dan dit in `~/.claude/settings.json`:
 
 ```json
 { "cleanupPeriodDays": 400 }
 ```
 
-## License
+## Wat is er anders dan het origineel?
 
-MIT. The AIS logo in `assets/` is a trademark of AI Automation Society and isn't covered by the license.
+- Alles in het Nederlands, met Engels achter `--lang en`.
+- Projectnamen en je eerste prompt kun je verbergen.
+- Je kunt er een video van maken.
+- De fonts zitten in de pagina, dus de pagina haalt niets meer van internet.
+- De drukste dag toont geen "0 sessies" meer als de sessies van die dag al gewist zijn.
+
+## Testen
+
+```bash
+node test/run.mjs          # pagina, taal, privacy-opties en elke slide in een echte browser
+node test/run.mjs --video  # maakt ook een hele video
+```
+
+De tests draaien op verzonnen sessies en raken je eigen geschiedenis niet aan.
+
+## Licentie
+
+MIT, zie [LICENSE](LICENSE). De code is van Nate Herk, met aanpassingen van Beterzo. De naam en het logo van Beterzo vallen niet onder de licentie. De fonts Bricolage Grotesque en JetBrains Mono vallen onder de SIL Open Font License.

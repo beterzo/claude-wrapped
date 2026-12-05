@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Nate Herk
+Copyright (c) 2026 Beterzo (Dutch edition: translation, privacy options, video export)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +20,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Not covered by the MIT license above:
+
+- The Beterzo name and logo (assets/beterzo-*.png) are trademarks of Beterzo.
+  You may leave them in an unmodified copy. Remove or replace them when you
+  publish your own edition.
+- The fonts in assets/fonts/ (Bricolage Grotesque and JetBrains Mono) are
+  licensed under the SIL Open Font License 1.1. See the OFL-*.txt files there.

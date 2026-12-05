@@ -1,0 +1,1 @@
+Installeer de skill van https://github.com/beterzo/claude-wrapped in de map ~/.claude/skills/claude-wrapped (met git clone, of download de zip als ik geen git heb), lees daarna de SKILL.md in die map en maak meteen mijn Claude Wrapped.

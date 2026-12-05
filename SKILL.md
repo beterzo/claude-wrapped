@@ -1,75 +1,134 @@
 ---
 name: claude-wrapped
-description: Use when someone says "claude wrapped", "/claude-wrapped", "my Claude Wrapped", "my year with Claude", "my year in Claude Code", or asks for a Spotify Wrapped style recap of how they used Claude. Reads the local Claude Code history on this computer (sessions, prompts, models, skills, tools, projects, hours), plus a claude.ai chat export if they give one, then builds a Wrapped-style story page with music, a guess-the-number quiz, a Claude personality, and a shareable 1080x1920 summary card, presented by AIS. Nothing is uploaded.
-argument-hint: [path to claude.ai export zip] [--year 2026] [--name Alex]
+description: Maakt iemands Claude Wrapped, een jaaroverzicht in de stijl van Spotify Wrapped van hoe diegene Claude gebruikte. Het resultaat is een pagina met muziek, een quiz, een Claude-type en een deelkaart, en als ze dat willen ook een video van 1080x1920 om te delen. Gebruik bij "claude wrapped", "/claude-wrapped", "maak mijn Claude Wrapped", "mijn jaar met Claude", "mijn jaaroverzicht van Claude", "my Claude Wrapped", "my year with Claude" of "my year in Claude Code". Leest alleen de Claude Code-geschiedenis op deze computer, plus een claude.ai-export als ze die zelf aanleveren. Er wordt niets geüpload.
+argument-hint: [pad naar claude.ai-export] [--year 2026] [--name Sanne] [--hide-projects] [--lang en]
 ---
 
 # Claude Wrapped
 
-One command turns a person's Claude history into a Spotify Wrapped style story: up to 23 full-screen slides with a soundtrack, then a share card they can save and post. Everything runs on their computer. No API key, no install, no upload.
+Eén opdracht maakt van iemands Claude-geschiedenis een verhaal in de stijl van Spotify Wrapped: tot 23 schermvullende slides met muziek, en aan het eind een deelkaart. Daarna kun je er een video van maken. Alles draait op hun eigen computer. Geen API-sleutel, geen account, geen upload.
 
-It reads two sources:
+Praat met de gebruiker in hun eigen taal. De pagina is standaard Nederlands. Schrijft de gebruiker Engels, geef dan overal `--lang en` mee.
 
-- **Claude Code session logs** on this computer. Always read, and the main source.
-- **A claude.ai chat export**, only when the user provides one. It adds their Claude app chats to the same story, plus an "In the Claude app" slide.
+Er zijn twee bronnen:
 
-## Run it
+- **De sessies van Claude Code** op deze computer. Die worden altijd gelezen en zijn de hoofdbron.
+- **Een export van claude.ai**, alleen als de gebruiker die aanlevert. Die voegt de chats uit de Claude-app toe.
 
-1. Check Node is there (18 or newer):
+## Zo draai je het
 
-   ```bash
-   node --version
-   ```
+Vervang `<skill>` hieronder door de map waarin deze SKILL.md staat.
 
-   If it's missing, tell them to install Node LTS from nodejs.org and stop.
+### 1. Check Node
 
-2. Work out whether there's a chat export to include:
-   - If they gave a path to a claude.ai export (a `.zip`, the unzipped folder, or `conversations.json`), pass it with `--chat`.
-   - If they say they downloaded their export but didn't give a path, look for the newest `data-*.zip` in their Downloads folder, tell them which file you found, and confirm before using it. It holds their private chats.
-   - Otherwise run without `--chat`. Don't ask about an export unless step 3 finds no Claude Code history.
+```bash
+node --version
+```
 
-3. Build the Wrapped. Pass any other arguments they gave (`--year`, `--name`). The script prints progress to stderr and the finished page path to stdout, then opens the page in their browser.
+Nodig is versie 18 of nieuwer. Ontbreekt Node of is hij te oud, vraag dan of je het mag installeren en doe het pas na een ja:
 
-   ```bash
-   node "<this skill folder>/scripts/wrapped.mjs" [--chat "<export path>"]
-   ```
+- Mac met Homebrew: `brew install node`
+- Windows: `winget install OpenJS.NodeJS.LTS`
+- Lukt dat niet: stuur ze naar nodejs.org, laat ze de LTS-versie installeren en ga verder als ze zeggen dat het klaar is. Soms moet Claude Code daarna opnieuw gestart worden.
 
-   - Big histories take a minute or two (about 2 minutes for 30 GB). Run it in the background if your harness allows, and tell them it's scanning.
-   - `--no-open` skips opening the browser. `--out <dir>` changes where files go (default `~/claude-wrapped/`).
-   - `--year 2025` builds an earlier year if their history reaches back that far.
-   - If it exits saying there's no history, they've barely used Claude Code on this computer. If they mostly use the Claude app, walk them through the export: on claude.ai or Claude Desktop, Settings > Privacy > Export data. Anthropic emails a download link that expires after 24 hours and isn't available from the phone apps. On Team and Enterprise plans an owner may have to allow it. Then run again with `--chat`.
-   - If it says it couldn't read the export, it still builds from the Claude Code logs when there are any. Tell them what failed.
+### 2. Is er een export van claude.ai?
 
-4. Read the JSON written next to the page (`claude-wrapped-<year>.json`) and give them a short teaser, without spoiling the reveals: their hours, top model, and that a personality is waiting at the end. Then give the page path and tell them to turn the sound on and tap through.
+- Gaven ze een pad (een `.zip`, de uitgepakte map of `conversations.json`), geef dat mee met `--chat`.
+- Zeggen ze dat ze de export gedownload hebben zonder pad, zoek dan de nieuwste `data-*.zip` in hun Downloads-map, zeg welk bestand je vond en vraag of je het mag gebruiken. Er staan privéchats in.
+- Anders draai je zonder `--chat`. Vraag niet naar een export, behalve als stap 3 geen geschiedenis vindt.
 
-5. If `coverage.partial` is true in the JSON, tell them in one line: Claude Code deletes sessions older than 30 days by default, so the Claude Code part of their Wrapped starts on `coverage.codeFirstDay`. Adding `"cleanupPeriodDays": 400` to `~/.claude/settings.json` keeps a full year for next time. Don't change their settings for them unless they ask. If they also use the Claude app, a chat export fills in the rest of the year, because claude.ai keeps chat history.
+### 3. Maak de pagina
 
-## What's in the story
+```bash
+node "<skill>/scripts/wrapped.mjs" --name "<voornaam>" [--chat "<pad naar export>"]
+```
 
-Cover, first prompt of the year (typed out), days active as twelve little calendars with the longest streak, a guess-the-hours quiz, hours with Claude, prompts and words (as a shelf of novels), top model reveal, top projects, the Claude app (chats, messages, artifacts, projects, files, longest chat; only with an export), most-played skills, Claude's toolbox, use-case "genres", languages, the Claude clock (peak hour and a time-of-day label), the biggest day, the receipts (please, thank you, "You're absolutely right", Esc presses), the API-price value of the year, a top-percent estimate, the Claude personality (12 types plus a four-letter code), and the share card.
+- Geef `--name` mee als je de voornaam van de gebruiker kent. Zonder `--name` pakt het script de naam uit git of de gebruikersnaam van de computer.
+- Het script meldt de voortgang op stderr, zet het pad van de pagina op stdout en opent de pagina in de browser.
+- Een grote geschiedenis kost een minuut of twee. Draai het op de achtergrond als dat kan en zeg dat het bezig is.
+- `--year 2025` maakt een eerder jaar. `--out <map>` kiest een andere map (standaard `~/claude-wrapped/`). `--no-open` opent de browser niet.
+- Zegt het script dat er geen geschiedenis is, dan gebruikten ze Claude Code nauwelijks op deze computer. Gebruiken ze vooral de Claude-app, leg dan de export uit: op claude.ai of in Claude Desktop naar Instellingen, Privacy, Gegevens exporteren. Anthropic mailt een downloadlink die 24 uur werkt. Het kan niet vanuit de telefoon-app. Bij een Team- of Enterprise-abonnement moet een eigenaar het soms eerst toestaan. Draai daarna opnieuw met `--chat`.
+- Kan het script de export niet lezen, dan maakt het de pagina toch van de Claude Code-sessies als die er zijn. Zeg wat er misging.
 
-Slides without data are skipped. A chat-only Wrapped has no model, skills, tools, languages, value, or top-percent slides, because the export doesn't carry that data.
+### 4. Vertel wat er klaarstaat, zonder alles te verklappen
 
-Controls: tap the right side to go forward, the left side to go back, press and hold to pause. Arrow keys, space, `p` (pause), and `m` (mute) work on desktop. `?mute=1` on the URL starts muted. `?demo=1` shows sample data.
+Lees de JSON naast de pagina (`claude-wrapped-<jaar>.json`). Noem kort hun uren en hun topmodel en zeg dat er aan het eind een Claude-type wacht. Geef het pad van de pagina. Zeg: geluid aan en doortikken.
+
+### 5. Check samen wat er zichtbaar is, voordat ze iets delen
+
+De pagina en de video laten drie dingen zien die iemand misschien niet wil delen:
+
+- de eerste prompt van het jaar (`firstPrompt.text` in de JSON),
+- de namen van hun projectmappen (`projects[].name`), vaak met klantnamen erin,
+- de titel van hun langste chat (`chat.longest.name`, alleen met een export).
+
+Noem de projectnamen die er nu in staan en vraag één keer of iets weg of anders moet. Zo ja, maak de pagina opnieuw met een van deze opties:
+
+```bash
+node "<skill>/scripts/wrapped.mjs" --hide-projects            # namen worden Project 1, Project 2, ...
+node "<skill>/scripts/wrapped.mjs" --rename "klant-x=Klant A" # één naam vervangen, mag vaker
+node "<skill>/scripts/wrapped.mjs" --hide-prompt              # de slide met de eerste prompt vervalt
+```
+
+De opties werken op de gegevens zelf. Een verborgen naam staat daarna nergens meer, ook niet in de JSON of in de broncode van de pagina. De deelkaart aan het eind toont nooit prompts, projectnamen of chattitels en kan altijd gedeeld worden.
+
+### 6. Bied de video aan
+
+Vraag of ze er ook een video van willen om te delen. Zeg erbij wat het vraagt:
+
+- Het duurt een paar minuten. Reken op ruim de lengte van het verhaal zelf, dus rond de vijf minuten.
+- Er moet Chrome of Edge op de computer staan.
+- De eerste keer haalt het script een of twee hulpjes op van npm, in de map van deze skill: `playwright-core` (bestuurt de browser) en, alleen als er nog geen ffmpeg op de computer staat, `ffmpeg-static` (schrijft de video). Dat is de enige stap waarbij iets van internet wordt gehaald. De geschiedenis van de gebruiker blijft op de computer.
+
+Na een ja:
+
+```bash
+node "<skill>/scripts/video.mjs"
+```
+
+- Draai dit op de achtergrond. Het script meldt elke tien procent hoeveel minuten er nog zijn, zet het pad van de video op stdout en opent hem.
+- Zonder argumenten pakt het de nieuwste pagina in `~/claude-wrapped/` en schrijft het de video ernaast als `claude-wrapped-<jaar>.mp4`. Geef anders het pad van de pagina mee, en `--out <bestand.mp4>` voor een andere plek.
+- De video is 1080 bij 1920, 30 beelden per seconde, met de muziek erin. `--fps 60` maakt hem vloeiender en duurt twee keer zo lang.
+- Het script speelt het verhaal af in een verborgen browser en kiest in de quiz het goede antwoord. De gebruiker hoeft niets te doen en kan gewoon doorwerken.
+- Zegt het script dat er geen Chrome, Edge of Chromium is, vraag dan of ze Chrome willen installeren. De video is een extraatje, de pagina werkt zonder.
+- Mislukt het ophalen van de hulpjes (geen internet of geen npm), zeg dat dan eerlijk en laat het bij de pagina.
+
+### 7. Geschiedenis die niet het hele jaar dekt
+
+Staat `coverage.partial` op true in de JSON, zeg dan in één zin: Claude Code wist sessies standaard na 30 dagen, dus het Claude Code-deel begint op `coverage.codeFirstDay`. Met `"cleanupPeriodDays": 400` in `~/.claude/settings.json` blijft er voor volgend jaar een heel jaar staan. Pas hun instellingen alleen aan als ze erom vragen. Gebruiken ze ook de Claude-app, dan vult een export de rest van het jaar aan.
+
+## Wat er in het verhaal zit
+
+Omslag, de eerste prompt van het jaar, actieve dagen als twaalf kalendertjes met de langste reeks, een quiz over de uren, de uren met Claude, prompts en woorden, het topmodel, de topprojecten, de Claude-app (alleen met een export), de meest gebruikte skills, de gereedschapskist, genres, programmeertalen, de Claude-klok, de drukste dag, de bonnetjes (alsjeblieft, dankjewel, "je hebt helemaal gelijk", Esc), de waarde van het jaar tegen API-prijzen, een schatting van de toppositie, het Claude-type en de deelkaart.
+
+Slides zonder gegevens vervallen. Een Wrapped met alleen chats heeft geen slides over modellen, skills, gereedschap, talen en waarde, omdat de export die gegevens niet bevat.
+
+Bediening: rechts tikken is verder, links is terug, vasthouden is pauze. Op een toetsenbord werken de pijltjes, de spatiebalk, `p` (pauze) en `m` (geluid uit). `?lang=en` achter de URL toont dezelfde pagina in het Engels.
 
 ## Privacy
 
-- The scan reads `~/.claude/projects/**.jsonl`, `~/.claude/history.jsonl`, and `~/.claude/stats-cache.json` (or `CLAUDE_CONFIG_DIR` if set), plus the export file they point it at. Nothing leaves the machine.
-- The page shows the first prompt of the year, project folder names, and the title of their longest chat. The share card never shows prompt text, project names, or chat titles, so it's safe to post.
-- Say so if they ask whether it's safe to share.
+- Het script leest `~/.claude/projects/**.jsonl`, `~/.claude/history.jsonl` en `~/.claude/stats-cache.json` (of `CLAUDE_CONFIG_DIR` als die gezet is), plus de export die de gebruiker aanwijst. Verder niets.
+- De pagina is één bestand met de fonts erin en haalt niets van internet. Er gaat niets naar Beterzo, Anthropic of iemand anders.
+- Vraagt iemand of delen veilig is: de deelkaart altijd, de pagina en de video nadat stap 5 is gedaan.
 
-## Files
+## Schattingen
 
-- `scripts/wrapped.mjs`: walks the history, runs the scan on worker threads, merges the chat export, computes the stats, writes the JSON and the page.
-- `scripts/scan-worker.mjs`: parses Claude Code transcripts (models, tools, skills, slash commands, MCP, languages, use cases, receipts, active time).
-- `scripts/chat-export.mjs`: reads the claude.ai export (zip, folder, or `conversations.json`) into the same shape.
-- `scripts/common.mjs`: the scoring rules both readers share (genres, receipts, word counts).
-- `assets/template.html`: the story player, music engine, and share card. The data and the AIS logos are inlined into it, so the output is one self-contained HTML file.
-- `assets/ais-logo-on-*.png`: the AIS horizontal lockup for the "Presented by" footer. Never recolor it or add effects.
+- Uren zijn kloktijd waarin Claude werkte of een prompt kreeg. Pauzes van meer dan tien minuten tellen niet. Sessies die tegelijk liepen tellen één keer.
+- Zijn oude sessies al gewist, dan tellen de uren pas vanaf de eerste bewaarde sessie. De slide zegt dan vanaf welke datum.
+- De waarde gebruikt de lijstprijzen van Anthropic per model. Het is niet wat een abonnee betaalde, en de slide zegt dat.
+- De toppositie is een schatting op basis van een cijfer dat Anthropic publiceerde. De voetnoot op de slide zegt dat ook.
+- Het formaat van de claude.ai-export is niet gepubliceerd. Leest een echte export als nul chats, vergelijk dan `conversations.json` met `scripts/chat-export.mjs`.
 
-## Estimates
+## Bestanden
 
-- Hours are wall-clock time with Claude actively working or being prompted, with gaps over 10 minutes cut. Parallel sessions and chats are counted once, and the "Claude logged X hours" line shows the summed total.
-- Value uses Anthropic list prices per model on Claude Code token counts. Chats add nothing to it, since the export has no token counts. It isn't what a subscriber paid, and the slide says so.
-- The top percent comes from a log-normal fit to Anthropic's published Claude Code figure (about $13 per active day on average, under $30 for 90% of users). It's an estimate, and the slide footnote says that too.
-- The claude.ai export format isn't published. The reader accepts both message shapes seen so far (a `text` field and `content` blocks). If a real export reads as zero chats, check its `conversations.json` against `chat-export.mjs`.
+- `scripts/wrapped.mjs`: leest de geschiedenis, rekent de cijfers uit, past de privacy-opties toe en schrijft de JSON en de pagina.
+- `scripts/scan-worker.mjs`: leest de sessiebestanden van Claude Code.
+- `scripts/chat-export.mjs`: leest de export van claude.ai.
+- `scripts/common.mjs`: de telregels die beide lezers delen, voor Nederlandse en Engelse prompts.
+- `scripts/video.mjs`: neemt de pagina beeld voor beeld op en schrijft de mp4.
+- `assets/template.html`: het verhaal, de muziek en de deelkaart. Gegevens, fonts en logo worden erin gezet, zodat de uitvoer één los bestand is.
+- `test/`: tests op verzonnen sessies. `node test/run.mjs` raakt de geschiedenis van de gebruiker niet aan.
+
+## Herkomst
+
+Dit is een Nederlandse bewerking door Beterzo van [claude-wrapped van Nate Herk](https://github.com/nateherkai/claude-wrapped), onder de MIT-licentie. Laat de naamsvermelding in de pagina en in `LICENSE` staan.
