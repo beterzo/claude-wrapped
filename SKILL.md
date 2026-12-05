@@ -8,7 +8,7 @@ argument-hint: [pad naar claude.ai-export] [--year 2026] [--name Sanne] [--hide-
 
 Eén opdracht maakt van iemands Claude-geschiedenis een verhaal in de stijl van Spotify Wrapped: tot 23 schermvullende slides met muziek, en aan het eind een deelkaart. Daarna kun je er een video van maken. Alles draait op hun eigen computer. Geen API-sleutel, geen account, geen upload.
 
-Praat met de gebruiker in hun eigen taal. De pagina is standaard Nederlands. Schrijft de gebruiker Engels, geef dan overal `--lang en` mee.
+Praat met de gebruiker in hun eigen taal. De pagina is standaard Nederlands. Schrijft de gebruiker Engels, geef dan bij elk commando `--lang en` mee.
 
 Er zijn twee bronnen:
 
@@ -44,40 +44,50 @@ node "<skill>/scripts/wrapped.mjs" --name "<voornaam>" [--chat "<pad naar export
 ```
 
 - Geef `--name` mee als je de voornaam van de gebruiker kent. Zonder `--name` pakt het script de naam uit git of de gebruikersnaam van de computer.
+- Zei de gebruiker vooraf al wat er verborgen moet worden, geef de opties uit stap 5 dan meteen mee.
 - Het script meldt de voortgang op stderr, zet het pad van de pagina op stdout en opent de pagina in de browser.
-- Een grote geschiedenis kost een minuut of twee. Draai het op de achtergrond als dat kan en zeg dat het bezig is.
+- Het lezen duurt meestal een paar seconden. Alleen bij een heel grote geschiedenis (tientallen gigabytes) kost het een minuut of twee. Zeg dan dat het bezig is.
 - `--year 2025` maakt een eerder jaar. `--out <map>` kiest een andere map (standaard `~/claude-wrapped/`). `--no-open` opent de browser niet.
 - Zegt het script dat er geen geschiedenis is, dan gebruikten ze Claude Code nauwelijks op deze computer. Gebruiken ze vooral de Claude-app, leg dan de export uit: op claude.ai of in Claude Desktop naar Instellingen, Privacy, Gegevens exporteren. Anthropic mailt een downloadlink die 24 uur werkt. Het kan niet vanuit de telefoon-app. Bij een Team- of Enterprise-abonnement moet een eigenaar het soms eerst toestaan. Draai daarna opnieuw met `--chat`.
 - Kan het script de export niet lezen, dan maakt het de pagina toch van de Claude Code-sessies als die er zijn. Zeg wat er misging.
 
 ### 4. Vertel wat er klaarstaat, zonder alles te verklappen
 
-Lees de JSON naast de pagina (`claude-wrapped-<jaar>.json`). Noem kort hun uren en hun topmodel en zeg dat er aan het eind een Claude-type wacht. Geef het pad van de pagina. Zeg: geluid aan en doortikken.
+Lees de JSON naast de pagina (`claude-wrapped-<jaar>.json`). Noem kort hun uren (`totals.activeHours`) en hun topmodel (`models[0].name`) en zeg dat er aan het eind een Claude-type wacht. Geef het pad van de pagina. Zeg: geluid aan en doortikken.
 
 ### 5. Check samen wat er zichtbaar is, voordat ze iets delen
 
-De pagina en de video laten vier dingen zien die iemand misschien niet wil delen:
+De pagina en de video laten vier dingen zien die iemand misschien niet wil delen. Het script noemt ze ook in zijn laatste regels.
 
-- de eerste prompt van het jaar (`firstPrompt.text` in de JSON),
-- de namen van hun projectmappen (`projects[].name`), vaak met klantnamen erin,
-- de titel van hun langste chat (`chat.longest.name`, alleen met een export),
-- de namen van hun meest gebruikte skills (`skills[].name`). De top drie staat ook op de deelkaart.
+- De eerste prompt van het jaar (`firstPrompt.text` in de JSON).
+- De namen van hun projectmappen (`projects[].name`), vaak met klantnamen erin.
+- De titel van hun langste chat (`chat.longest.name`, alleen met een export).
+- De namen van hun meest gebruikte skills (`skills[].name`). De top drie staat ook op de deelkaart.
 
-Noem de projectnamen en de skillnamen die er nu in staan en vraag één keer of iets weg of anders moet. Zo ja, maak de pagina opnieuw met een van deze opties:
+Laat de eerste prompt zien, noem de projectnamen en de skillnamen, en vraag één keer of iets weg of anders moet. Zo ja, draai het commando uit stap 3 opnieuw, met dezelfde opties als eerst (`--name`, `--chat`, `--year`, `--out`) en daarachter wat er nodig is. De opties mogen samen:
+
+| Optie | Wat het doet |
+|---|---|
+| `--hide-projects` | Projectnamen worden Project 1, Project 2 enzovoort. De titel van de langste chat vervalt. |
+| `--rename "klant-x=Klant A"` | Hernoemt één project of één skill. Mag vaker. |
+| `--hide-prompt` | De slide met de eerste prompt vervalt. |
+
+Bijvoorbeeld:
 
 ```bash
-node "<skill>/scripts/wrapped.mjs" --hide-projects            # namen worden Project 1, Project 2, ...
-node "<skill>/scripts/wrapped.mjs" --rename "klant-x=Klant A" # één project of skill hernoemen, mag vaker
-node "<skill>/scripts/wrapped.mjs" --hide-prompt              # de slide met de eerste prompt vervalt
+node "<skill>/scripts/wrapped.mjs" --name "Sanne" --hide-projects --hide-prompt --rename "klant-x-huisstijl=huisstijl"
 ```
 
-`--hide-projects` haalt ook de titel van de langste chat weg. De opties werken op de gegevens zelf. Een verborgen naam staat daarna nergens meer, ook niet in de JSON of in de broncode van de pagina. De deelkaart aan het eind toont nooit prompts, projectnamen of chattitels. Er staan wel skillnamen op.
+- De nieuwe run overschrijft de pagina en de JSON en opent de pagina opnieuw. Een tab die nog openstond is dan verouderd.
+- De opties werken op de gegevens zelf. Een verborgen projectnaam staat daarna niet meer in de JSON of in de broncode van de pagina.
+- `--hide-projects` raakt skillnamen niet. Zit een verborgen naam nog in een skillnaam, dan zegt het script dat in een regel die begint met "Let op: staat nog op de pagina". Hernoem die skill dan met `--rename`.
+- De deelkaart toont nooit prompts, projectnamen of chattitels. Er staan wel skillnamen op.
 
 ### 6. Bied de video aan
 
 Vraag of ze er ook een video van willen om te delen. Zeg erbij wat het vraagt:
 
-- Het duurt een paar minuten. Reken op ruim de lengte van het verhaal zelf, dus rond de vijf minuten.
+- Het duurt ongeveer twee keer zo lang als het verhaal zelf. Een verhaal van bijna drie minuten kost vijf tot zes minuten.
 - Er moet Chrome of Edge op de computer staan.
 - De eerste keer haalt het script een of twee hulpjes op van npm, in de map van deze skill: `playwright-core` (bestuurt de browser) en, alleen als er nog geen ffmpeg op de computer staat, `ffmpeg-static` (schrijft de video). Dat is de enige stap waarbij iets van internet wordt gehaald. De geschiedenis van de gebruiker blijft op de computer.
 
@@ -87,16 +97,26 @@ Na een ja:
 node "<skill>/scripts/video.mjs"
 ```
 
-- Draai dit op de achtergrond. Het script meldt elke tien procent hoeveel minuten er nog zijn, zet het pad van de video op stdout en opent hem.
-- Zonder argumenten pakt het de nieuwste pagina in `~/claude-wrapped/` en schrijft het de video ernaast als `claude-wrapped-<jaar>.mp4`. Geef anders het pad van de pagina mee, en `--out <bestand.mp4>` voor een andere plek.
-- De video is 1080 bij 1920, 30 beelden per seconde, met de muziek erin. `--fps 60` maakt hem vloeiender en duurt twee keer zo lang.
+- Draai dit op de achtergrond of met een ruime timeout van tien minuten. Het script meldt elke tien procent hoeveel minuten er nog zijn, zet het pad van de video op stdout en opent hem.
+- Zonder argumenten pakt het de nieuwste pagina in `~/claude-wrapped/` en schrijft het de video ernaast als `claude-wrapped-<jaar>.mp4`. Gebruikte je bij de pagina `--out`, geef dan het pad van de pagina mee als eerste argument. `--out <bestand.mp4>` kiest een andere plek voor de video. `--no-open` opent de video niet.
+- De video is 1080 bij 1920, 30 beelden per seconde, met de muziek erin, en rond de 90 MB. `--fps 60` maakt hem vloeiender en duurt twee keer zo lang.
+- Naast de video komt een klein bestand `claude-wrapped-<jaar>.video.json` met de tijden per slide. Dat is handig bij het knippen en hoeft niet gedeeld te worden.
 - Het script speelt het verhaal af in een verborgen browser en kiest in de quiz het goede antwoord. De gebruiker hoeft niets te doen en kan gewoon doorwerken.
+- De video is een opname van de pagina zoals die nu is. Verberg dus eerst wat weg moet (stap 5) en maak daarna pas de video.
 - Zegt het script dat er geen Chrome, Edge of Chromium is, vraag dan of ze Chrome willen installeren. De video is een extraatje, de pagina werkt zonder.
 - Mislukt het ophalen van de hulpjes (geen internet of geen npm), zeg dat dan eerlijk en laat het bij de pagina.
 
 ### 7. Geschiedenis die niet het hele jaar dekt
 
-Staat `coverage.partial` op true in de JSON, zeg dan in één zin: Claude Code wist sessies standaard na 30 dagen, dus het Claude Code-deel begint op `coverage.codeFirstDay`. Met `"cleanupPeriodDays": 400` in `~/.claude/settings.json` blijft er voor volgend jaar een heel jaar staan. Pas hun instellingen alleen aan als ze erom vragen. Gebruiken ze ook de Claude-app, dan vult een export de rest van het jaar aan.
+Claude Code ruimt oude sessies zelf op. Daardoor mist vaak het begin van het jaar. De JSON zegt wat er mist. Gebruik die datums en reken niet zelf:
+
+- `coverage.codeFirstDay`: de eerste dag waarvan nog iets bewaard is. Soms zijn dat alleen de getypte prompts.
+- `coverage.hoursFrom`: vanaf deze dag bestaan de hele sessies nog. Uren, modellen en gereedschap tellen pas vanaf hier, en de slide met de uren zegt dat ook. Staat er `null`, dan is het dezelfde dag als `codeFirstDay`.
+- `coverage.partial`: true als het begin van het jaar mist.
+
+Mist er iets, zeg dat dan in één of twee zinnen met die datums. Bijvoorbeeld: je geschiedenis begint op 29 januari en je uren tellen vanaf 21 juli, dus het echte aantal uren ligt hoger.
+
+Wil iemand volgend jaar een heel jaar terugzien, dan kan dat met `"cleanupPeriodDays": 400` in `~/.claude/settings.json`. Volgens de documentatie van Claude Code staat die instelling standaard op 30 dagen. Pas hun instellingen alleen aan als ze erom vragen. Gebruiken ze ook de Claude-app, dan vult een export de rest van het jaar aan.
 
 ## Wat er in het verhaal zit
 
@@ -115,9 +135,10 @@ Bediening: rechts tikken is verder, links is terug, vasthouden is pauze. Op een 
 ## Schattingen
 
 - Uren zijn kloktijd waarin Claude werkte of een prompt kreeg. Pauzes van meer dan tien minuten tellen niet. Sessies die tegelijk liepen tellen één keer.
-- Zijn oude sessies al gewist, dan tellen de uren pas vanaf de eerste bewaarde sessie. De slide zegt dan vanaf welke datum.
+- De eerste prompt is de eerste gewone prompt van het jaar. Een los slash-commando telt daarvoor niet mee.
 - De waarde gebruikt de lijstprijzen van Anthropic per model. Het is niet wat een abonnee betaalde, en de slide zegt dat.
 - De toppositie is een schatting op basis van een cijfer dat Anthropic publiceerde. De voetnoot op de slide zegt dat ook.
+- De cijfers kunnen tussen twee runs iets verschuiven, omdat de sessie waarin je dit draait zelf ook meetelt.
 - Het formaat van de claude.ai-export is niet gepubliceerd. Leest een echte export als nul chats, vergelijk dan `conversations.json` met `scripts/chat-export.mjs`.
 
 ## Bestanden

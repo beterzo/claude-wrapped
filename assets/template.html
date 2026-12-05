@@ -518,7 +518,7 @@ if ((D.projects || []).length > 1) {
         <div class="disc" style="background:#E2653A;color:#161412">1</div>
         <div style="min-width:0"><div class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(projName(p1.name))}</div><div class="small" style="opacity:.8">${fmt(p1.hours)} ${t('hours', 'uur')} &#183; ${pl(p1.sessions, t('session', 'sessie'), t('sessions', 'sessies'))}</div></div>
       </div>
-      <div class="rank">${rest.map((p, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n">${i+2}</span><span class="t"><b>${esc(projName(p.name))}</b><small>${fmt(p.hours)} ${t('hours', 'uur')} &#183; ${pl(p.prompts, 'prompt', 'prompts')}</small></span></div>`).join('')}</div>
+      <div class="rank">${rest.map((p, i) => `<div class="row slideL" style="--d:${.9 + i*.15}s"><span class="n">${i+2}</span><span class="t"><b>${esc(projName(p.name))}</b><small>${p.hours ? `${fmt(p.hours)} ${t('hours', 'uur')} &#183; ` : ''}${pl(p.prompts, 'prompt', 'prompts')}</small></span></div>`).join('')}</div>
     </div>` });
 }
 

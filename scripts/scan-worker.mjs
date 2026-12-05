@@ -246,7 +246,7 @@ function handleLine(line, S, isSub, touch) {
   
   if (S.textPrompts < 3) { S.text += ' ' + prompt.slice(0, 1500); S.textPrompts++; }
   const snippet = prompt.replace(/\s+/g, ' ').slice(0, 160);
-  if (!A.firstPrompt || ts < A.firstPrompt.ts) A.firstPrompt = { ts, text: snippet, project: projectName(S.cwd) };
+  if (!snippet.startsWith('/') && (!A.firstPrompt || ts < A.firstPrompt.ts)) A.firstPrompt = { ts, text: snippet, project: projectName(S.cwd) }; // a bare slash command is not a first prompt worth showing
   if (!A.longestPrompt || words > A.longestPrompt.words) A.longestPrompt = { ts, words };
 }
 

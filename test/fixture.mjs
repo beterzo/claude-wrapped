@@ -55,7 +55,7 @@ export function buildFixture(dir) {
 
   // Maart: alleen nog getypte prompts in history.jsonl, de sessies zelf zijn al gewist.
   // 10 maart is de drukste dag van het jaar, zonder een enkel sessiebestand.
-  const hist = [];
+  const hist = [{ display: '/clear ', timestamp: new Date(YEAR, 2, 2, 8, 0).getTime(), project: '/Users/test/Projecten/oud-project' }]; // een slash-commando is geen eerste prompt
   for (let d = 2; d <= 20; d++) for (let i = 0; i < (d === 10 ? 60 : 4); i++)
     hist.push({ display: `oude prompt ${d}-${i}`, timestamp: new Date(YEAR, 2, d, 9 + (i % 8), i % 60).getTime(), project: '/Users/test/Projecten/oud-project' });
   fs.writeFileSync(path.join(dir, 'history.jsonl'), hist.map(l => JSON.stringify(l)).join('\n') + '\n');

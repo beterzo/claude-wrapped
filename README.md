@@ -88,7 +88,7 @@ De video is een extraatje. De pagina werkt zonder.
 Wat het vraagt:
 
 - Chrome of Edge op je computer. Het script gebruikt de browser die je al hebt.
-- Een paar minuten geduld. Het script speelt het verhaal af in een verborgen browser en neemt het beeld voor beeld op. Je kunt gewoon doorwerken.
+- Vijf tot zes minuten geduld. Het script speelt het verhaal af in een verborgen browser en neemt het beeld voor beeld op. Je kunt gewoon doorwerken.
 - De eerste keer haalt het script een of twee hulpjes op van npm, in de map van de skill: `playwright-core`, en `ffmpeg-static` als je nog geen ffmpeg hebt. Dat is de enige stap waarbij iets van internet komt.
 
 ## Gebruik je ook de Claude-app?
@@ -103,7 +103,7 @@ Uitpakken hoeft niet. Gebruik je alleen de Claude-app, dan draai je dit nog stee
 
 ## Volgend jaar een heel jaar?
 
-Claude Code wist sessies standaard na 30 dagen. Je uren tellen dan pas vanaf je oudste bewaarde sessie, en dat staat ook op de slide. Wil je volgend jaar het hele jaar terugzien, zet dan dit in `~/.claude/settings.json`:
+Claude Code ruimt oude sessies zelf op, volgens de documentatie standaard na 30 dagen. Je uren tellen dan pas vanaf je oudste bewaarde sessie, en dat staat ook op de slide. Wil je volgend jaar het hele jaar terugzien, zet dan dit in `~/.claude/settings.json`:
 
 ```json
 { "cleanupPeriodDays": 400 }

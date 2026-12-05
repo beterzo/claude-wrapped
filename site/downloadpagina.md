@@ -44,7 +44,7 @@ Claude haalt alles zelf op. Mist er iets op je computer, dan zegt Claude dat en 
 
 **3. Kijk en deel**
 
-Na een minuut of twee opent je Wrapped in je browser. Zet je geluid aan en tik door. Wil je hem delen, dan maakt Claude er ook een video van.
+Even later opent je Wrapped in je browser. Zet je geluid aan en tik door. Wil je hem delen, dan maakt Claude er ook een video van.
 
 ### Alles blijft op je eigen computer
 
@@ -56,7 +56,7 @@ Staan er klantnamen in je projecten of skills? Zeg het tegen Claude voordat je d
 
 - Claude Code op je computer. Op je telefoon werkt het niet.
 - Voor de video: Chrome of Edge. Die heb je waarschijnlijk al.
-- Een paar minuten. De pagina is er zo, de video duurt ongeveer vijf minuten.
+- Een paar minuten. De pagina is er zo, de video duurt vijf tot zes minuten.
 
 Ik heb het gemaakt en getest op een Mac. Werkt het op jouw Windows-computer niet, laat het me dan even weten.
 
@@ -76,7 +76,7 @@ Ja, met een omweg. Je chats staan dan bij Claude en niet op je computer. Je kunt
 
 **Kloppen mijn uren wel? Het lijkt weinig.**
 
-Dat kan. Claude Code gooit oude sessies na 30 dagen weg. Je uren tellen dan vanaf je oudste bewaarde sessie, en die datum staat op de slide. Claude vertelt je ook hoe je dat voor volgend jaar aanpast.
+Dat kan. Claude Code ruimt oude sessies zelf op. Je uren tellen dan vanaf je oudste bewaarde sessie, en die datum staat op de slide. Claude vertelt je ook hoe je dat voor volgend jaar aanpast.
 
 **Kan het ook in het Engels?**
 

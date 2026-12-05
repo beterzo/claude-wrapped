@@ -56,7 +56,8 @@ ok('drukste dag zonder sessiebestanden en uren met begindatum');
 // 4. Standaard staan projectnamen en de eerste prompt erin, en het script zegt dat.
 assert.ok(nl.html.includes(PROJECTS[0]) && nl.data.projects.some(p => p.name === PROJECTS[0]));
 assert.equal(nl.data.firstPrompt.text, 'oude prompt 2-0');
-assert.ok(/--hide-projects/.test(nl.log), 'het script wijst op --hide-projects');
+assert.ok(/--hide-projects/.test(nl.log) && /--hide-prompt/.test(nl.log) && /huisstijl-mail/.test(nl.log), 'het script zegt wat er zichtbaar is en hoe je het verbergt');
+assert.ok(!('mcp' in nl.data) && !('agentTypes' in nl.data), 'namen van koppelingen en agenttypes staan niet in de pagina');
 ok('standaard zijn projectnamen zichtbaar, met een waarschuwing');
 
 // 5. --hide-projects en --hide-prompt: de namen staan nergens meer, ook niet in de JSON.
@@ -73,7 +74,10 @@ const ren = wrapped('hernoemd', ['--rename', `${PROJECTS[0]}=Klant A`, '--rename
 assert.ok(!ren.html.includes(PROJECTS[0]) && ren.html.includes('Klant A') && ren.html.includes(PROJECTS[1]));
 assert.ok(nl.html.includes('huisstijl-mail') && !ren.html.includes('huisstijl-mail') && ren.data.skills[0].name === 'schrijfhulp', 'een skill hernoemen');
 assert.ok(/bestaat-niet/.test(ren.log), 'meldt een hernoeming die niets raakt');
-ok('--rename hernoemt een project en een skill');
+const lek = wrapped('lek', ['--hide-projects', '--rename', `huisstijl-mail=${PROJECTS[0]}-skill`]);
+assert.ok(lek.log.includes('Let op: staat nog op de pagina') && lek.log.includes(PROJECTS[0]), 'waarschuwt als een verborgen projectnaam nog in een skillnaam staat');
+assert.ok(!/staat nog op de pagina/.test(hid.log), 'geen waarschuwing als er niets achterblijft');
+ok('--rename hernoemt een project en een skill, en het script waarschuwt voor een naam die achterblijft');
 
 // 7. Engels blijft werken.
 const en = wrapped('en', ['--lang', 'en']);

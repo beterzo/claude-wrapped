@@ -138,7 +138,7 @@ try {
     const dd = (A.days[k] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0, history: true });
     dd.prompts++; A.prompts++; extraPrompts++;
     A.hours[d.getHours()]++; A.weekdays[d.getDay()]++;
-    if (!A.firstPrompt || d.getTime() < A.firstPrompt.ts) A.firstPrompt = { ts: d.getTime(), text: t.replace(/\s+/g, ' ').slice(0, 160), project: o.project ? path.basename(o.project) : null };
+    if (!t.startsWith('/') && (!A.firstPrompt || d.getTime() < A.firstPrompt.ts)) A.firstPrompt = { ts: d.getTime(), text: t.replace(/\s+/g, ' ').slice(0, 160), project: o.project ? path.basename(o.project) : null };
   }
 } catch {}
 try {
@@ -396,12 +396,13 @@ const data = {
 // Applied to the data itself, so neither the JSON nor the page ever holds the original names.
 {
   const CHAT_LABELS = new Set(['Claude app chats', 'the Claude app']); // labels, not folder names
-  const alias = new Map(); const used = new Set();
+  const alias = new Map(); const used = new Set(); const hidden = new Set();
   const shown = n => {
     if (n == null || CHAT_LABELS.has(n)) return n;
     const key = String(n).toLowerCase();
-    if (RENAMES.has(key)) { used.add(key); return RENAMES.get(key); }
+    if (RENAMES.has(key)) { used.add(key); hidden.add(key); return RENAMES.get(key); }
     if (!HIDE_PROJECTS) return n;
+    hidden.add(key);
     if (!alias.has(key)) alias.set(key, `Project ${alias.size + 1}`);
     return alias.get(key);
   };
@@ -409,11 +410,18 @@ const data = {
   if (data.longestSession) data.longestSession.project = shown(data.longestSession.project);
   if (data.firstPrompt) data.firstPrompt.project = shown(data.firstPrompt.project);
   if (HIDE_PROJECTS && data.chat?.longest) data.chat.longest.name = null;
-  // --rename also covers the other names people choose themselves: skills, slash commands, connectors and agent types.
+  // --rename also covers the other names people choose themselves: skills and slash commands.
   const renamed = n => { const key = String(n).toLowerCase().replace(/^\//, ''); if (!RENAMES.has(key)) return n; used.add(key); return RENAMES.get(key); };
-  for (const list of [data.skills, data.slash, data.mcp, data.agentTypes]) for (const it of list || []) it.name = renamed(it.name);
+  for (const list of [data.skills, data.slash]) for (const it of list || []) it.name = renamed(it.name);
+  // Connector and agent type names are not shown on any slide, so they do not belong in a page people share.
+  delete data.mcp; delete data.agentTypes;
   if (HIDE_PROMPT) data.firstPrompt = null;
   data.privacy = { hideProjects: HIDE_PROJECTS, hidePrompt: HIDE_PROMPT, renamed: used.size };
+  // A hidden project name can live on inside another name, most often a skill named after the same client.
+  const rest = JSON.stringify(data).toLowerCase();
+  const left = [...hidden].filter(n => n.length >= 4 && rest.includes(n) && !(RENAMES.get(n) || '').toLowerCase().includes(n)); // a new name that keeps the old one is the user's own choice
+  if (left.length) log(t(`Note: still on the page, inside another name (a skill, for example): ${left.join(', ')}. Rename that one too with --rename "old=new".`,
+    `Let op: staat nog op de pagina, binnen een andere naam (bijvoorbeeld een skill): ${left.join(', ')}. Hernoem die ook met --rename "oud=nieuw".`));
   for (const k of RENAMES.keys()) if (!used.has(k)) log(t(`Note: --rename "${k}" matched no project or skill on the page.`, `Let op: --rename "${k}" komt met geen enkel project of skill op de pagina overeen.`));
 }
 
@@ -449,10 +457,12 @@ log(t(`Done. ${tt.prompts.toLocaleString()} prompts, ${tt.activeHours.toLocaleSt
   `Klaar. ${tt.prompts.toLocaleString(LOCALE)} prompts, ${tt.activeHours.toLocaleString(LOCALE)} uur, ${tt.activeDays} actieve dagen, topmodel ${models[0]?.name || 'onbekend'}. Het Claude-type staat op de pagina.`));
 if (chat) log(t(`Claude app: ${chat.conversations.toLocaleString()} chats, ${chat.messages.toLocaleString()} messages, ${chat.artifacts} artifacts.`,
   `Claude-app: ${chat.conversations.toLocaleString(LOCALE)} chats, ${chat.messages.toLocaleString(LOCALE)} berichten, ${chat.artifacts} artifacts.`));
-if (data.coverage.partial) log(t(`Note: your Claude Code history starts ${codeFirstDay}. Claude Code deletes transcripts after 30 days unless cleanupPeriodDays is raised.`,
-  `Let op: je Claude Code-geschiedenis begint op ${codeFirstDay}. Claude Code wist sessies na 30 dagen, tenzij cleanupPeriodDays hoger staat.`));
+if (data.coverage.partial || hoursFrom) log(t(`Note: your Claude Code history starts ${codeFirstDay}${hoursFrom ? ` and your hours only count from ${hoursFrom}` : ''}. Claude Code cleans up old sessions by itself (setting cleanupPeriodDays).`,
+  `Let op: je Claude Code-geschiedenis begint op ${codeFirstDay}${hoursFrom ? ` en je uren tellen pas vanaf ${hoursFrom}` : ''}. Claude Code ruimt oude sessies zelf op (instelling cleanupPeriodDays).`));
 if (!HIDE_PROJECTS && !RENAMES.size && data.projects.length) log(t(`Shown on the page: project names (${data.projects.map(p => p.name).join(', ')}). Hide them with --hide-projects, or rename one with --rename "old=new".`,
   `Op de pagina staan projectnamen (${data.projects.map(p => p.name).join(', ')}). Verberg ze met --hide-projects, of hernoem er een met --rename "oud=nieuw".`));
+if (data.firstPrompt) log(t(`Also shown on the page: your first prompt of the year ("${data.firstPrompt.text.slice(0, 60)}"). Leave it out with --hide-prompt.`,
+  `Ook op de pagina: je eerste prompt van het jaar ("${data.firstPrompt.text.slice(0, 60)}"). Laat hem weg met --hide-prompt.`));
 { const sk = (data.skills.length ? data.skills : data.slash).map(s => '/' + s.name);
   if (sk.length && !RENAMES.size) log(t(`Also shown, on the page and the share card: your top skills (${sk.join(', ')}). Rename one with --rename "old=new".`,
     `Ook zichtbaar, op de pagina en de deelkaart: je topskills (${sk.join(', ')}). Hernoem er een met --rename "oud=nieuw".`)); }
