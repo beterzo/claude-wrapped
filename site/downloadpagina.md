@@ -50,7 +50,7 @@ Na een minuut of twee opent je Wrapped in je browser. Zet je geluid aan en tik d
 
 Claude leest alleen de geschiedenis die al op je computer staat. Er wordt niets geüpload, ook niet naar ons.
 
-Staan er klantnamen in je projecten? Zeg het tegen Claude voordat je deelt. Dan staan ze er niet in.
+Staan er klantnamen in je projecten of skills? Zeg het tegen Claude voordat je deelt. Dan haalt Claude ze eruit.
 
 ### Wat je nodig hebt
 

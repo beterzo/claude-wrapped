@@ -56,21 +56,22 @@ Lees de JSON naast de pagina (`claude-wrapped-<jaar>.json`). Noem kort hun uren 
 
 ### 5. Check samen wat er zichtbaar is, voordat ze iets delen
 
-De pagina en de video laten drie dingen zien die iemand misschien niet wil delen:
+De pagina en de video laten vier dingen zien die iemand misschien niet wil delen:
 
 - de eerste prompt van het jaar (`firstPrompt.text` in de JSON),
 - de namen van hun projectmappen (`projects[].name`), vaak met klantnamen erin,
-- de titel van hun langste chat (`chat.longest.name`, alleen met een export).
+- de titel van hun langste chat (`chat.longest.name`, alleen met een export),
+- de namen van hun meest gebruikte skills (`skills[].name`). De top drie staat ook op de deelkaart.
 
-Noem de projectnamen die er nu in staan en vraag één keer of iets weg of anders moet. Zo ja, maak de pagina opnieuw met een van deze opties:
+Noem de projectnamen en de skillnamen die er nu in staan en vraag één keer of iets weg of anders moet. Zo ja, maak de pagina opnieuw met een van deze opties:
 
 ```bash
 node "<skill>/scripts/wrapped.mjs" --hide-projects            # namen worden Project 1, Project 2, ...
-node "<skill>/scripts/wrapped.mjs" --rename "klant-x=Klant A" # één naam vervangen, mag vaker
+node "<skill>/scripts/wrapped.mjs" --rename "klant-x=Klant A" # één project of skill hernoemen, mag vaker
 node "<skill>/scripts/wrapped.mjs" --hide-prompt              # de slide met de eerste prompt vervalt
 ```
 
-`--hide-projects` haalt ook de titel van de langste chat weg. De opties werken op de gegevens zelf. Een verborgen naam staat daarna nergens meer, ook niet in de JSON of in de broncode van de pagina. De deelkaart aan het eind toont nooit prompts, projectnamen of chattitels en kan altijd gedeeld worden.
+`--hide-projects` haalt ook de titel van de langste chat weg. De opties werken op de gegevens zelf. Een verborgen naam staat daarna nergens meer, ook niet in de JSON of in de broncode van de pagina. De deelkaart aan het eind toont nooit prompts, projectnamen of chattitels. Er staan wel skillnamen op.
 
 ### 6. Bied de video aan
 
@@ -109,7 +110,7 @@ Bediening: rechts tikken is verder, links is terug, vasthouden is pauze. Op een 
 
 - Het script leest `~/.claude/projects/**.jsonl`, `~/.claude/history.jsonl` en `~/.claude/stats-cache.json` (of `CLAUDE_CONFIG_DIR` als die gezet is), plus de export die de gebruiker aanwijst. Verder niets.
 - De pagina is één bestand met de fonts erin en haalt niets van internet. Er gaat niets naar Beterzo, Anthropic of iemand anders.
-- Vraagt iemand of delen veilig is: de deelkaart altijd, de pagina en de video nadat stap 5 is gedaan.
+- Vraagt iemand of delen veilig is: ja, nadat stap 5 is gedaan.
 
 ## Schattingen
 

@@ -31,7 +31,7 @@ const HIDE_PROJECTS = argv.includes('--hide-projects');
 const HIDE_PROMPT = argv.includes('--hide-prompt');
 // --rename "old=new" may be given more than once.
 const RENAMES = new Map();
-argv.forEach((a, i) => { if (a === '--rename' && argv[i + 1]) { const j = argv[i + 1].indexOf('='); if (j > 0) RENAMES.set(argv[i + 1].slice(0, j).trim().toLowerCase(), argv[i + 1].slice(j + 1).trim()); } });
+argv.forEach((a, i) => { if (a === '--rename' && argv[i + 1]) { const j = argv[i + 1].indexOf('='); if (j > 0) RENAMES.set(argv[i + 1].slice(0, j).trim().toLowerCase().replace(/^\//, ''), argv[i + 1].slice(j + 1).trim().replace(/^\//, '')); } });
 const CHAT = (v => (v && v !== true ? String(v) : null))(arg('chat', null));
 const OUT_DIR = path.resolve(String(arg('out', path.join(os.homedir(), 'claude-wrapped'))));
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -409,9 +409,12 @@ const data = {
   if (data.longestSession) data.longestSession.project = shown(data.longestSession.project);
   if (data.firstPrompt) data.firstPrompt.project = shown(data.firstPrompt.project);
   if (HIDE_PROJECTS && data.chat?.longest) data.chat.longest.name = null;
+  // --rename also covers the other names people choose themselves: skills, slash commands, connectors and agent types.
+  const renamed = n => { const key = String(n).toLowerCase().replace(/^\//, ''); if (!RENAMES.has(key)) return n; used.add(key); return RENAMES.get(key); };
+  for (const list of [data.skills, data.slash, data.mcp, data.agentTypes]) for (const it of list || []) it.name = renamed(it.name);
   if (HIDE_PROMPT) data.firstPrompt = null;
   data.privacy = { hideProjects: HIDE_PROJECTS, hidePrompt: HIDE_PROMPT, renamed: used.size };
-  for (const k of RENAMES.keys()) if (!used.has(k)) log(t(`Note: --rename "${k}" matched no project on the page.`, `Let op: --rename "${k}" komt met geen enkel project op de pagina overeen.`));
+  for (const k of RENAMES.keys()) if (!used.has(k)) log(t(`Note: --rename "${k}" matched no project or skill on the page.`, `Let op: --rename "${k}" komt met geen enkel project of skill op de pagina overeen.`));
 }
 
 // ---------- render ----------
@@ -450,6 +453,9 @@ if (data.coverage.partial) log(t(`Note: your Claude Code history starts ${codeFi
   `Let op: je Claude Code-geschiedenis begint op ${codeFirstDay}. Claude Code wist sessies na 30 dagen, tenzij cleanupPeriodDays hoger staat.`));
 if (!HIDE_PROJECTS && !RENAMES.size && data.projects.length) log(t(`Shown on the page: project names (${data.projects.map(p => p.name).join(', ')}). Hide them with --hide-projects, or rename one with --rename "old=new".`,
   `Op de pagina staan projectnamen (${data.projects.map(p => p.name).join(', ')}). Verberg ze met --hide-projects, of hernoem er een met --rename "oud=nieuw".`));
+{ const sk = (data.skills.length ? data.skills : data.slash).map(s => '/' + s.name);
+  if (sk.length && !RENAMES.size) log(t(`Also shown, on the page and the share card: your top skills (${sk.join(', ')}). Rename one with --rename "old=new".`,
+    `Ook zichtbaar, op de pagina en de deelkaart: je topskills (${sk.join(', ')}). Hernoem er een met --rename "oud=nieuw".`)); }
 console.log(htmlPath);
 
 if (OPEN) {

@@ -9,7 +9,7 @@ Gemaakt door [Beterzo](https://beterzo.tech), op basis van [claude-wrapped van N
 ## Wat je krijgt
 
 - **Een pagina** met tot 23 slides waar je doorheen tikt, met muziek die meegroeit.
-- **Een deelkaart** van 1080 bij 1920 in vier kleuren. Daar staan nooit prompts of projectnamen op.
+- **Een deelkaart** van 1080 bij 1920 in vier kleuren, zonder prompts of projectnamen.
 - **Een video** van het hele verhaal, 1080 bij 1920 met geluid. Klaar voor LinkedIn, Instagram of TikTok.
 
 Alles is in het Nederlands. Ook je Nederlandse prompts tellen mee: "alsjeblieft", "dankjewel" en "dat klopt niet" worden net zo goed geteld als de Engelse.
@@ -66,7 +66,7 @@ De pagina en de video staan in `~/claude-wrapped/`.
 | `--name Sanne` | De naam op de omslag en de deelkaart |
 | `--year 2025` | Een eerder jaar, als je geschiedenis zo ver teruggaat |
 | `--hide-projects` | Projectnamen worden Project 1, Project 2 enzovoort. De titel van je langste chat vervalt ook |
-| `--rename "klant-x=Klant A"` | Vervangt één projectnaam. Mag je vaker meegeven |
+| `--rename "klant-x=Klant A"` | Hernoemt één project of skill. Mag je vaker meegeven |
 | `--hide-prompt` | Laat de slide met je eerste prompt weg |
 | `--chat <export.zip>` | Neemt je chats uit de Claude-app mee |
 | `--lang en` | Maakt alles in het Engels |
@@ -79,7 +79,7 @@ Voor de video: `--fps 60` (vloeiender, duurt twee keer zo lang) en `--out <besta
 
 Alles. Het script leest alleen de bestanden van Claude Code in `~/.claude/` en schrijft een pagina in `~/claude-wrapped/`. De pagina is één bestand met de fonts erin en haalt niets van internet. Er gaat niets naar Beterzo, Anthropic of iemand anders.
 
-Goed om te weten voordat je deelt: de pagina en de video laten je eerste prompt van het jaar en de namen van je projectmappen zien. Staan daar klantnamen in, gebruik dan `--hide-projects` of `--rename`. Een verborgen naam staat daarna nergens meer in de bestanden. De deelkaart is altijd veilig.
+Goed om te weten voordat je deelt: de pagina en de video laten je eerste prompt van het jaar en de namen van je projectmappen zien. Staan daar klantnamen in, gebruik dan `--hide-projects` of `--rename`. Een verborgen naam staat daarna nergens meer in de bestanden. Op de deelkaart staan geen prompts of projectnamen, wel je drie meest gebruikte skills. Heet een skill naar een klant, hernoem hem dan ook met `--rename`.
 
 ## De video
 

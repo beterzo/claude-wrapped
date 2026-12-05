@@ -69,10 +69,11 @@ assert.equal(hid.data.longestSession.project, 'Project 1');
 ok('--hide-projects en --hide-prompt halen namen en prompt uit pagina en JSON');
 
 // 6. --rename hernoemt één project, de rest blijft staan.
-const ren = wrapped('hernoemd', ['--rename', `${PROJECTS[0]}=Klant A`, '--rename', 'bestaat-niet=X']);
+const ren = wrapped('hernoemd', ['--rename', `${PROJECTS[0]}=Klant A`, '--rename', '/huisstijl-mail=schrijfhulp', '--rename', 'bestaat-niet=X']);
 assert.ok(!ren.html.includes(PROJECTS[0]) && ren.html.includes('Klant A') && ren.html.includes(PROJECTS[1]));
+assert.ok(nl.html.includes('huisstijl-mail') && !ren.html.includes('huisstijl-mail') && ren.data.skills[0].name === 'schrijfhulp', 'een skill hernoemen');
 assert.ok(/bestaat-niet/.test(ren.log), 'meldt een hernoeming die niets raakt');
-ok('--rename hernoemt een project');
+ok('--rename hernoemt een project en een skill');
 
 // 7. Engels blijft werken.
 const en = wrapped('en', ['--lang', 'en']);
