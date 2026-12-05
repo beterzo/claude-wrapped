@@ -65,7 +65,7 @@ De pagina en de video staan in `~/claude-wrapped/`.
 |---|---|
 | `--name Sanne` | De naam op de omslag en de deelkaart |
 | `--year 2025` | Een eerder jaar, als je geschiedenis zo ver teruggaat |
-| `--hide-projects` | Projectnamen worden Project 1, Project 2 enzovoort |
+| `--hide-projects` | Projectnamen worden Project 1, Project 2 enzovoort. De titel van je langste chat vervalt ook |
 | `--rename "klant-x=Klant A"` | Vervangt één projectnaam. Mag je vaker meegeven |
 | `--hide-prompt` | Laat de slide met je eerste prompt weg |
 | `--chat <export.zip>` | Neemt je chats uit de Claude-app mee |

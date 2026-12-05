@@ -443,7 +443,7 @@ fs.writeFileSync(htmlPath, html);
 const tt = data.totals;
 log('');
 log(t(`Done. ${tt.prompts.toLocaleString()} prompts, ${tt.activeHours.toLocaleString()} hours, ${tt.activeDays} active days, top model ${models[0]?.name || 'n/a'}, personality ${persona.name}.`,
-  `Klaar. ${tt.prompts.toLocaleString(LOCALE)} prompts, ${tt.activeHours.toLocaleString(LOCALE)} uur, ${tt.activeDays} actieve dagen, topmodel ${models[0]?.name || 'onbekend'}, type ${persona.name}.`));
+  `Klaar. ${tt.prompts.toLocaleString(LOCALE)} prompts, ${tt.activeHours.toLocaleString(LOCALE)} uur, ${tt.activeDays} actieve dagen, topmodel ${models[0]?.name || 'onbekend'}. Het Claude-type staat op de pagina.`));
 if (chat) log(t(`Claude app: ${chat.conversations.toLocaleString()} chats, ${chat.messages.toLocaleString()} messages, ${chat.artifacts} artifacts.`,
   `Claude-app: ${chat.conversations.toLocaleString(LOCALE)} chats, ${chat.messages.toLocaleString(LOCALE)} berichten, ${chat.artifacts} artifacts.`));
 if (data.coverage.partial) log(t(`Note: your Claude Code history starts ${codeFirstDay}. Claude Code deletes transcripts after 30 days unless cleanupPeriodDays is raised.`,

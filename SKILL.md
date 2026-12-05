@@ -70,7 +70,7 @@ node "<skill>/scripts/wrapped.mjs" --rename "klant-x=Klant A" # één naam verva
 node "<skill>/scripts/wrapped.mjs" --hide-prompt              # de slide met de eerste prompt vervalt
 ```
 
-De opties werken op de gegevens zelf. Een verborgen naam staat daarna nergens meer, ook niet in de JSON of in de broncode van de pagina. De deelkaart aan het eind toont nooit prompts, projectnamen of chattitels en kan altijd gedeeld worden.
+`--hide-projects` haalt ook de titel van de langste chat weg. De opties werken op de gegevens zelf. Een verborgen naam staat daarna nergens meer, ook niet in de JSON of in de broncode van de pagina. De deelkaart aan het eind toont nooit prompts, projectnamen of chattitels en kan altijd gedeeld worden.
 
 ### 6. Bied de video aan
 
