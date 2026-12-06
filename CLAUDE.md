@@ -50,4 +50,6 @@ node scripts/video.mjs <pagina> --stills <map> --stills-only   # van elke slide 
 
 ## Uitbrengen
 
-Push niets, maak de repo niet publiek en zet de pagina op beterzo.tech niet live zonder een ja van Kai. De repo wordt publiek, dus zet er geen klantnamen, sleutels of interne paden in.
+De repo is publiek: `github.com/beterzo/claude-wrapped`. Zet er geen klantnamen, sleutels of interne paden in.
+
+Wie de installatieregel plakt krijgt `main`. Push dus alleen wat getest is (`node test/run.mjs`), en alleen na een ja van Kai. De pagina `beterzo.tech/claude-wrapped` staat in de repo van de site.
