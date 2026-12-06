@@ -1,8 +1,8 @@
 # Downloadpagina voor beterzo.tech
 
-Tekst voor de pagina `beterzo.tech/claude-wrapped`. Nog niet gebouwd en niet live. Het adres staat ook op de laatste slide en op de deelkaart, dus als de pagina een ander adres krijgt moet `const SITE` in `assets/template.html` mee.
+Tekst van de pagina `beterzo.tech/claude-wrapped`. De pagina zelf staat in de repo van de site, dit is de brontekst. Het adres staat ook op de laatste slide en op de deelkaart, dus als de pagina een ander adres krijgt moet `const SITE` in `assets/template.html` mee.
 
-Voor wie de pagina bouwt: de regel bij stap 2 krijgt een knop "Kopieer". Dezelfde regel staat los in `site/installatieprompt.txt`. Bovenaan past de video van Kai's eigen Wrapped, of het plaatje `docs/voorbeeld.jpg`.
+De regel bij stap 2 heeft op de pagina een knop "Kopieer". Dezelfde regel staat los in `site/installatieprompt.txt`: pas ze samen aan. Bovenaan staat het plaatje `docs/voorbeeld.jpg`.
 
 ---
 
@@ -90,12 +90,12 @@ Link: Bekijk de code op GitHub (`https://github.com/beterzo/claude-wrapped`)
 
 ---
 
-## Los blokje, mag erbij of eraf
+## Blokje onderaan
 
-Dit staat los van de weggever. Kai kiest of het op de pagina komt.
+Dit staat los van de weggever.
 
 ### Benieuwd wat Claude nog meer voor je kan doen?
 
-Dit is een speeltje. Hetzelfde Claude kan ook je offertes maken, je mail voorbereiden en het handboek van je organisatie doorzoeken. Dat richten wij in bij bedrijven.
+Dit is een speeltje. Dezelfde Claude kan ook je offertes maken, je mail voorbereiden en het handboek van je organisatie doorzoeken. Dat richten wij in bij bedrijven.
 
 Wil je daar eens over sparren? Kies zelf een moment van 20 minuten: https://calendar.app.google/Ga7HTQ1U5AnuttdX7
